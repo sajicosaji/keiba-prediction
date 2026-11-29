@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-29 16:51",
+ "generated_at": "2026-11-29 17:04",
  "bot": {
   "monitor_days": 49,
   "last_heartbeat": "2026-11-29 09:06",
@@ -14,8 +14,8 @@
   ]
  },
  "next_meeting": {
-  "date": "2026-11-29",
-  "label": "11/29(日) 東京・京都"
+  "date": "2026-11-30",
+  "label": "11/30(月) 東京"
  },
  "win5_carry": null,
  "totals": {
