@@ -541,6 +541,153 @@ def record_combos(r, rid, now):
     return sum(len(out[t]) for t in NK_TYPES)
 
 
+# ---------------------------------------------------------------- 香港の歪みワイド(2026-11-30)
+# ユーザー「香港のレースに向けてブラッシュアップ。オッズのゆがみを見つけるロジック」。
+# 香港ジョッキークラブ(HKJC)は JRA と同じ形の券種を、ずっと大きな売上で売っている(ワイド=QPL・馬連=QIN・3連複=TRI)。
+# 過去の香港のJRA発売51レース(2016-12〜2026-04、arc2026/research/hk_ratio.py)で当たり組の払戻を比べると、
+# 日本馬を含まない組は JRA の方が高く払っていた(JRA÷HKJC の中央値 ワイド1.38・馬連1.37・3連複2.14)。
+# HKJCの配当を公平な値段とみなした推定回収は ワイド144%(71組・前半149%/後半138%・95%区間115〜173%)、馬連158%。
+# 日本馬を含む組は JRA の方が安い(ワイド79%)。JRAでは日本馬が買われすぎ、その分ほかの組が割高に払われる。
+# 買い方(結果を見る前に決めた): 日本馬を含まない組 / HKJCのワイドが50倍以下(香港でも大穴は買われすぎ: 50倍超の単勝194頭は0勝)
+#   / 期待値 = (1-0.175) × JRAワイド下限 ÷ HKJCワイド が 1.3以上(締切までの動きの分を上乗せ) / 期待値の高い順に最大10点
+# ⚠ これは当たり組どうしの比較からの推定で、この買い方そのものの過去検証ではない(過去の全組み合わせのオッズは残っていない)。
+#   答え合わせは dist_bets.csv / dist_results.csv。馬連・3連複は記録だけ(hk/<slug>/)
+HK_URL = 'https://info.cld.hkjc.com/graphql/base/'
+# HKJC は決まった問い合わせ文しか受け付けない(違うと WHITELIST_ERROR)。公開の npm パッケージ hkjc-api 1.0.5 の horseOddsQuery と同じ文
+HK_Q = """
+query racing($date: String, $venueCode: String, $oddsTypes: [OddsType], $raceNo: Int) {
+  raceMeetings(date: $date, venueCode: $venueCode) {
+    pmPools(oddsTypes: $oddsTypes, raceNo: $raceNo) {
+      id
+      status
+      sellStatus
+      oddsType
+      lastUpdateTime
+      guarantee
+      minTicketCost
+      name_en
+      name_ch
+      leg {
+        number
+        races
+      }
+      cWinSelections {
+        composite
+        name_ch
+        name_en
+        starters
+      }
+      oddsNodes {
+        combString
+        oddsValue
+        hotFavourite
+        oddsDropValue
+        bankerOdds {
+          combString
+          oddsValue
+        }
+      }
+    }
+  }
+}"""
+HK_TAKE = {'QPL': .175, 'QIN': .175, 'TRI': .25}
+HK_NK = {'QPL': '5', 'QIN': '4', 'TRI': '7'}  # HKJC の券種 → netkeiba の券種
+DIST_EV, DIST_HK_MAX, DIST_MAX = 1.3, 50.0, 10
+DIST_LAB = '🧪 歪みワイドは推定(香港51レースの当たり組の比較で推定回収144%・この買い方の直接の過去検証はできていない)'
+
+
+def hk_odds(race_no, types=('WIN', 'QPL', 'QIN', 'TRI')):
+    """HKJC の今のオッズ {券種: {(馬番,…): 倍率}} と {券種: 更新時刻}。開催日でない・発売前は空"""
+    gap = time.time() - _last[0]
+    if gap < WAIT:
+        time.sleep(WAIT - gap)
+    r = requests.post(HK_URL, json={'query': HK_Q, 'variables': {'raceNo': int(race_no), 'oddsTypes': list(types)}},
+                      headers={**UA, 'Content-Type': 'application/json'}, timeout=25)
+    _last[0] = time.time()
+    j = r.json()
+    if j.get('errors'):
+        raise RuntimeError('HKJC: ' + str(j['errors'][0].get('message')))
+    out, at = {}, {}
+    for m in (j.get('data') or {}).get('raceMeetings') or []:
+        for p in m.get('pmPools') or []:
+            d = {}
+            for n in p.get('oddsNodes') or []:
+                try:
+                    v = float(n['oddsValue'])
+                except (TypeError, ValueError):  # SCR(取消)など
+                    continue
+                c = tuple(int(x) for x in re.findall(r'\d+', n.get('combString') or ''))
+                if c and v > 0:
+                    d[tuple(sorted(c)) if p['oddsType'] != 'WIN' else c] = v
+            out[p['oddsType']] = d
+            at[p['oddsType']] = p.get('lastUpdateTime') or ''
+    return out, at
+
+
+def dist_calc(entries, hk, jra):
+    """歪みの計算だけ(ネット不要)。hk={'QPL': {(a,b): 倍}…}, jra={'5': {'0102': 倍…}…}。
+    戻り値 {券種: [{'c': 組, 'jra', 'hk', 'ev', 'jp'}…(期待値の高い順)]}, ワイドの買い目"""
+    jp = {e['num'] for e in entries if e.get('jpn')}
+    rows = {}
+    for t, nk in HK_NK.items():
+        xs = []
+        for k, v in (jra.get(nk) or {}).items():
+            c = tuple(int(k[i:i + 2]) for i in range(0, len(k), 2))
+            h = (hk.get(t) or {}).get(tuple(sorted(c)))
+            if not h or not v:
+                continue
+            xs.append({'c': list(c), 'jra': v, 'hk': h, 'ev': round((1 - HK_TAKE[t]) * v / h, 3), 'jp': bool(jp & set(c))})
+        rows[t] = sorted(xs, key=lambda x: -x['ev'])
+    picks = [x for x in rows.get('QPL', []) if not x['jp'] and x['hk'] <= DIST_HK_MAX and x['ev'] >= DIST_EV][:DIST_MAX]
+    return rows, picks
+
+
+def distortion(r, state, now):
+    """香港のレースだけ。HKJC と JRA の組み合わせのオッズを比べて r['dist'] に入れる。HKJC の生の値は hk/<slug>/ に残す"""
+    if r.get('country') != '香港':
+        return None
+    rid = state.get('nk_ids', {}).get(r.get('slug', '')) or nk_race_id(r, state)
+    if not rid:
+        r['dist'] = {'ok': False, 'why': 'netkeibaのレース番号が見つからない(JRAの組み合わせのオッズが読めない)'}
+        return r['dist']
+    rn = int(rid[-2:])  # 香港の netkeiba の番号の末尾2桁=現地のレース番号(過去51レースで確認)
+    hk, at = hk_odds(rn)
+    # 同じレースか確かめる: HKJC の単勝と JRA の参考(現地)オッズ・頭数が合うか(違う開催日・違うレースを読むと全部ずれる)
+    ref = {e['num']: e['ref_odds'] for e in r['entries'] if e.get('ref_odds')}
+    win = hk.get('WIN') or {}
+    same = sum(1 for n, o in ref.items() if (n,) in win and abs(win[(n,)] - o) <= max(1.0, .35 * o))
+    if not win or (ref and same < .7 * len(ref)) or (not ref and abs(len(win) - len(r['entries'])) > 1):
+        r['dist'] = {'ok': False, 'why': f'HKJCのオッズがこのレースと合わない(現地{rn}R・単勝{len(win)}頭・一致{same}/{len(ref)})'}
+        return r['dist']
+    jra = {nk: {k: float(str(v[0] if isinstance(v, list) else v).replace(',', '')) for k, v in nk_odds(rid, nk).items()
+                if str(v[0] if isinstance(v, list) else v).replace(',', '').replace('.', '').isdigit()} for nk in HK_NK.values()}
+    rows, picks = dist_calc(r['entries'], hk, jra)
+    r['dist'] = {'ok': bool(rows.get('QPL')), 'at': now.strftime('%Y-%m-%d %H:%M'), 'hk_at': at.get('QPL', ''), 'hk_race': rn,
+                 'picks': picks, 'top': {t: [x for x in xs if not x['jp']][:5] for t, xs in rows.items()},
+                 'why': '' if rows.get('QPL') else 'JRAかHKJCのワイドのオッズがまだ無い'}
+    f = OUT / 'hk' / r['slug'] / (now.strftime('%Y%m%d-%H%M') + '.json.gz')
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(gzip.compress(json.dumps({'at': r['dist']['at'], 'post': r['post'], 'hk_race': rn, 'hk_at': at,
+                                            'hk': {t: {'-'.join(map(str, c)): v for c, v in d.items()} for t, d in hk.items()},
+                                            'jra': jra}, ensure_ascii=False).encode('utf-8')))
+    return r['dist']
+
+
+def dist_text(r):
+    d = r.get('dist') or {}
+    if not d.get('picks'):
+        return ''
+    pairs = '・'.join('%d-%d' % tuple(x['c']) for x in d['picks'])
+    n, y = len(d['picks']), wide_yen()
+    return f"ワイド {pairs} 各{y:,}円({n}点・{n * y:,}円)"
+
+
+def hk_hm(s):
+    """HKJC の更新時刻(香港時間)を日本時間の HH:MM に。読めなければ空"""
+    m = re.search(r'(\d{1,2}):(\d{2})', s or '')
+    return f'{(int(m.group(1)) + 1) % 24:02d}:{m.group(2)}' if m else ''
+
+
 def evaluate(r, pmu=None):
     """各馬の現地勝率・期待値と買い目。日本馬は買わない。
     現地の勝率は ① PMUの締切前の実オッズ ② JRAの参考オッズ(市場の値の時だけ) の順。どちらも無ければ買い目なし"""
@@ -610,6 +757,8 @@ def buy_data(r, state, notice, now):
     if wide:
         pts, y = len(wide) * (len(wide) - 1) // 2, wide_yen()
         bets.append({'role': 'main', 'type': 'ワイド', 'method': 'BOX', 'horses': wide, 'yen_per_point': y, 'points': pts, 'yen': pts * y})
+    for x in (r.get('dist') or {}).get('picks') or []:  # 2026-11-30 香港の歪みワイド(推定・直接の過去検証なし)
+        bets.append({'role': 'distortion', 'type': 'ワイド', 'method': 'NORMAL', 'horses': x['c'], 'yen_per_point': wide_yen(), 'points': 1, 'yen': wide_yen()})
     for e, s in stake_plan(r):
         bets.append({'role': 'extra', 'type': '単勝', 'method': 'NORMAL', 'horses': [e['num']], 'yen_per_point': s, 'points': 1, 'yen': s})
     post = datetime.strptime(r['post'], '%Y-%m-%d %H:%M')
@@ -617,7 +766,9 @@ def buy_data(r, state, notice, now):
          'venue': r.get('track', ''), 'country': r.get('country', ''), 'race_no': race_no(r, state),
          'post': r['post'], 'close': (post - timedelta(minutes=2)).strftime('%Y-%m-%d %H:%M'),
          'bets': bets, 'total': sum(b['yen'] for b in bets),
-         'note': ' / '.join(x for x in ('ワイドは検証で回収150%' if wide else '', '⚠ 単勝は基準未満(検証では回収95%)' if any(b['type'] == '単勝' for b in bets) else '') if x)}
+         'note': ' / '.join(x for x in ('ワイドは検証で回収150%' if wide else '',
+                                        '歪みワイドは推定144%(直接の過去検証なし)' if any(b['role'] == 'distortion' for b in bets) else '',
+                                        '⚠ 単勝は基準未満(検証では回収95%)' if any(b['type'] == '単勝' for b in bets) else '') if x)}
     return '🤖BUY ' + json.dumps(d, ensure_ascii=False, separators=(',', ':'))
 
 
@@ -775,8 +926,10 @@ def final_notice(r, now, dry):
     # 2026-11-01 ユーザー「いちいち判断するの疲れる。断定して」→ 2行目で「買う/買わない」を言い切る
     # 2026-11-03 ワイド(検証150%)を先に。単勝(基準未満)を出す時は、全部屋の決まりで1行目に「基準未満」
     # 2026-11-03 ユーザー「ワイド メイン 単勝おまけ」
-    buys = ([f'【メイン】{wide_text(r)}'] if wide else []) + [f"【おまけ】単勝 {e['num']}番 {e['name']} {s:,}円" for e, s in plan]
-    lab = ' / '.join(x for x in (WIDE_OK if wide else '', BELOW if plan else '') if x)
+    dist = (r.get('dist') or {}).get('picks') or []
+    buys = ([f'【メイン】{wide_text(r)}'] if wide else []) + ([f'【歪み】{dist_text(r)}'] if dist else []) \
+        + [f"【おまけ】単勝 {e['num']}番 {e['name']} {s:,}円" for e, s in plan]
+    lab = ' / '.join(x for x in (WIDE_OK if wide else '', DIST_LAB if dist else '', BELOW if plan else '') if x)
     if buys:
         head = '👉 **これを買う: ' + ' / '.join(buys) + '**'
     elif r['local']['ok'] and has_jra:
@@ -792,6 +945,16 @@ def final_notice(r, now, dry):
         lines.append('【メイン】ワイド ボックス(日本馬以外で、現地の人気の上位5頭。JRAのオッズは使わない):\n```\n' + '\n'.join(
             f"{n:>2}番 {ents[n]['name'][:12]}  現地{(ents[n]['ref_odds'] or 0):.1f}倍・勝率{(ents[n]['p'] or 0) * 100:.1f}%" for n in wide)
             + f"\n{wide_text(r)}\n```")
+    if r.get('country') == '香港':
+        dd = r.get('dist') or {}
+        if dist:
+            lines.append(f"【歪み】ワイド(日本馬なしの組で、JRAのワイドが香港ジョッキークラブより割高に払う組。香港のオッズ {hk_hm(dd.get('hk_at')) or dd.get('at', '')[-5:]}時点):\n```\n"
+                         + '\n'.join(f"{x['c'][0]:>2}-{x['c'][1]:<2} JRA{x['jra']:>6.1f}倍 香港{x['hk']:>6.1f}倍 期待値{x['ev']:.2f}" for x in dist)
+                         + f"\n{dist_text(r)}\n```")
+        elif dd.get('ok'):
+            lines.append('【歪み】ワイド: 今回はなし(日本馬なし・香港50倍以下で、期待値1.3以上の組がない)')
+        else:
+            lines.append(f"【歪み】ワイド: 計算できず → 見送り({dd.get('why') or '香港のオッズ未取得'})")
     if not r['local']['ok']:
         lines.append(f"**判定できません → 見送り**({r['local']['source']}。現地の実際のオッズと比べられないため)")
     elif plan:
@@ -825,6 +988,10 @@ def final_notice(r, now, dry):
         append(OUT / 'wide_bets.csv', ['noticed_at', 'slug', 'race', 'date', 'nums', 'yen_per_point', 'points', 'stake'],
                [[now.strftime('%Y-%m-%d %H:%M'), r['slug'], r['race'], r['date'], '-'.join(str(n) for n in wide), wide_yen(),
                  len(wide) * (len(wide) - 1) // 2, wide_yen() * len(wide) * (len(wide) - 1) // 2]])
+    if not dry and dist:
+        append(OUT / 'dist_bets.csv', ['noticed_at', 'slug', 'race', 'date', 'pairs', 'yen_per_point', 'points', 'stake', 'detail'],
+               [[now.strftime('%Y-%m-%d %H:%M'), r['slug'], r['race'], r['date'], ' '.join('%d-%d' % tuple(x['c']) for x in dist), wide_yen(),
+                 len(dist), wide_yen() * len(dist), json.dumps(dist, ensure_ascii=False)]])
     if not dry:
         append(OUT / 'bets.csv', ['noticed_at', 'slug', 'race', 'date', 'num', 'name', 'jra_odds', 'ref_odds', 'p', 'ev', 'stake'],
                [[now.strftime('%Y-%m-%d %H:%M'), r['slug'], r['race'], r['date'], e['num'], e['name'], e['jra_odds'],
@@ -940,10 +1107,43 @@ def settle(decs, now, state, dry):
     if wrows and not dry:
         append(OUT / 'wide_results.csv', ['settled_at', 'slug', 'race', 'date', 'nums', 'stake', 'payout', 'hits', 'hit_pairs'], wrows)
     state['settled_wide'] = sorted(wdone)
+    # 歪みワイドの答え合わせ(2026-11-30)。払戻は同じ JRA 公式の結果ページ。取消の馬がからむ組は返還
+    dbets = []
+    if (OUT / 'dist_bets.csv').exists():
+        with open(OUT / 'dist_bets.csv', encoding='utf-8') as f:
+            dbets = list(csv.DictReader(f))
+    ddone = set(state.get('settled_dist', []))
+    drows = []
+    for b in dbets:
+        d = by_slug.get(b['slug'])
+        if b['slug'] in ddone or not d or not d['winner']:
+            continue
+        try:
+            link = find_race_page(d, state)
+            pays = wide_payouts(link) if link else {}
+            fin = race_page(link, now) if pays else None
+        except Exception as e:
+            print(f"{b['slug']} 歪みワイドの結果の取得失敗: {e}")
+            continue
+        if not pays:
+            continue
+        pairs = [tuple(sorted(int(n) for n in p.split('-'))) for p in b['pairs'].split()]
+        ran = {e['num'] for e in fin['entries'] if e.get('jra_odds')} if fin and fin.get('entries') else {n for p in pairs for n in p}
+        y = int(b['yen_per_point'])
+        pay = sum(y if not set(c) <= ran else pays.get(c, 0) * y // 100 for c in pairs)
+        hit = [f'{a}-{c}' for a, c in pairs if (a, c) in pays and {a, c} <= ran]
+        drows.append([now.strftime('%Y-%m-%d %H:%M'), b['slug'], b['race'], b['date'], b['pairs'], int(b['stake']), pay, len(hit), '、'.join(hit)])
+        msgs.append(f"{b['race']}: 歪みワイド {len(pairs)}点 {int(b['stake']):,}円 → 払戻 {pay:,}円" + (f"(当たり {'、'.join(hit)})" if hit else '(外れ)'))
+        ddone.add(b['slug'])
+    if drows and not dry:
+        append(OUT / 'dist_results.csv', ['settled_at', 'slug', 'race', 'date', 'pairs', 'stake', 'payout', 'hits', 'hit_pairs'], drows)
+    state['settled_dist'] = sorted(ddone)
     if msgs:
         rec, wr = record(), wide_record()
         discord('🌏 **海外発売の答え合わせ**\n' + '\n'.join(msgs)
                 + (f"\nワイド通算: {wr['races']}レース {wr['stake']:,}円 → {wr['payout']:,}円(回収率{wr['roi']*100:.0f}%)" if wr['races'] else '')
+                + (lambda x: f"\n歪みワイド通算: {x['races']}レース {x['stake']:,}円 → {x['payout']:,}円(回収率{x['roi']*100:.0f}%)" if x['races'] else '')(
+                    wide_record('dist_results.csv'))
                 + f"\n単勝通算: {rec['bets']}点 {rec['stake']:,}円 → {rec['payout']:,}円(回収率{rec['roi']*100:.0f}%)", dry)
 
 
@@ -958,10 +1158,10 @@ def record():
             'roi': round(p / s, 3) if s else 0, 'list': rows[-30:]}
 
 
-def wide_record():
+def wide_record(name='wide_results.csv'):
     rows = []
-    if (OUT / 'wide_results.csv').exists():
-        with open(OUT / 'wide_results.csv', encoding='utf-8') as f:
+    if (OUT / name).exists():
+        with open(OUT / name, encoding='utf-8') as f:
             rows = list(csv.DictReader(f))
     s = sum(int(r['stake']) for r in rows)
     p = sum(int(r['payout']) for r in rows)
@@ -1035,7 +1235,7 @@ def write_site(now):
     races = [load(p, {}) for p in sorted((OUT / 'races').glob('*.json'))] if (OUT / 'races').exists() else []
     races = [r for r in races if r.get('date', '') >= (now - timedelta(days=10)).strftime('%Y-%m-%d')]
     save(OUT / 'site.json', {'generated_at': now.strftime('%Y-%m-%d %H:%M'), 'schedule': load(OUT / 'schedule.json', {}),
-                             'races': races, 'record': record(), 'wide_record': wide_record(),
+                             'races': races, 'record': record(), 'wide_record': wide_record(), 'dist_record': wide_record('dist_results.csv'),
                              'rule': '日本馬は買わない / 現地の勝率×JRA単勝=期待値1.2以上 / JRA20倍以下',
                              'wide_rule': '日本馬以外で現地の人気の上位5頭のワイドボックス(10点)'})
 
@@ -1087,6 +1287,18 @@ def watch(now, state, dry, budget_min=340):
             key = d['slug']
             sent = state.setdefault('race_sent', {}).setdefault(key, {})
             fn = int(load(OUT / 'config.json', {}).get('final_notice_min', CONFIG['final_notice_min']))
+            # 香港の歪みワイド(2026-11-30): 発走40分前〜発走5分後は5分おき、最終版の直前は必ず計算する(記録は締切後の確定まで)
+            if r.get('country') == '香港' and -5 < mins <= FINE_MIN:
+                da = state.setdefault('dist_at', {})
+                lastd = datetime.strptime(da[key], '%Y-%m-%d %H:%M').replace(tzinfo=JST) if key in da else None
+                if (3 < mins <= fn + 6 and not sent.get('final')) or lastd is None or now - lastd >= timedelta(minutes=COMBO_EVERY) - timedelta(seconds=30):
+                    try:
+                        distortion(r, state, now)
+                        da[key] = now.strftime('%Y-%m-%d %H:%M')
+                    except Exception as e:
+                        print(f'{key} 歪みの計算失敗: {e}')
+                        r['dist'] = {'ok': False, 'why': f'HKJCかJRAのオッズの読み取りに失敗({str(e)[:80]})'}
+                    save(OUT / 'races' / f"{d['slug']}.json", r)
             if 3 < mins <= fn + 6 and not sent.get('final'):
                 final_notice(r, now, dry)
                 discord(buy_data(r, state, 'final', now), dry)  # ユーザーの自動購入の仕組み向けの1行
@@ -1096,7 +1308,8 @@ def watch(now, state, dry, budget_min=340):
                 sent['final_wide'] = r.get('wide') or []
                 r['final'] = {'at': now.strftime('%Y-%m-%d %H:%M'), 'picks': r['picks'],
                               'stake': int(load(OUT / 'config.json', {}).get('stake_per_pick', CONFIG['stake_per_pick'])),
-                              'wide': r.get('wide') or [], 'wide_yen': wide_yen()}
+                              'wide': r.get('wide') or [], 'wide_yen': wide_yen(),
+                              'dist': [x['c'] for x in (r.get('dist') or {}).get('picks') or []]}
                 save(OUT / 'races' / f"{d['slug']}.json", r)
             elif sent.get('final') and (r['picks'] != sent.get('final_picks') or sorted(r.get('wide') or []) != sorted(sent.get('final_wide') or [])) \
                     and mins > 3 and not sent.get('changed'):

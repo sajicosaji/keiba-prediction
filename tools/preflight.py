@@ -109,6 +109,25 @@ def ledger_page():
 
 check('結果の帳簿の取り込み(db.netkeiba)', ledger_page)
 
+
+def hk_live():
+    # 香港の歪みワイド(2026-11-30)。HKJC は決まった問い合わせ文しか受け付けないので、断られるようになったら本番の前に知らせる。
+    # 開催の前後(オッズが出ている日)は、ワイド(QPL)の組が2頭ずつ読めるかと、計算が通るかも確かめる
+    import overseas
+    ents = [{'num': n, 'jpn': n == 1} for n in range(1, 5)]
+    _, p = overseas.dist_calc(ents, {'QPL': {(2, 3): 5.0, (1, 2): 2.0}}, {'5': {'0203': 9.0, '0102': 9.0}})
+    assert [x['c'] for x in p] == [[2, 3]], p
+    o, at = overseas.hk_odds(1, ('WIN', 'QPL'))
+    q = o.get('QPL') or {}
+    assert all(len(c) == 2 for c in q), list(q)[:3]
+    assert all(len(c) == 1 for c in o.get('WIN') or {}), list(o.get('WIN'))[:3]
+    if q and not overseas.hk_hm(at.get('QPL')):
+        raise RuntimeError(f"HKJCの更新時刻が読めない: {at.get('QPL')}")
+    return f"香港1R ワイド{len(q)}組" if q else '開催前(オッズなし)'
+
+
+check('香港のオッズ(HKJC)', hk_live)
+
 ng = [r for r in results if not r[1]]
 for name, ok, msg in results:
     print(('OK ' if ok else 'NG ') + name + (f' … {msg}' if msg else ''))
