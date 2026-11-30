@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-30 10:27",
+ "generated_at": "2026-12-01 05:22",
  "schedule": {
-  "checked_at": "2026-11-30 10:27",
+  "checked_at": "2026-12-01 05:22",
   "designated": [
    {
     "date": "2026-12-13",
@@ -19,7 +19,7 @@
     "course": "芝・右 1,200 メートル",
     "country": "香港",
     "track": "シャティン",
-    "sale": false
+    "sale": true
    },
    {
     "date": "2026-12-13",
@@ -28,7 +28,7 @@
     "course": "芝・右 1,600 メートル",
     "country": "香港",
     "track": "シャティン",
-    "sale": false
+    "sale": true
    },
    {
     "date": "2026-12-13",
@@ -37,10 +37,44 @@
     "course": "芝・右 2,000 メートル",
     "country": "香港",
     "track": "シャティン",
-    "sale": false
+    "sale": true
    }
   ],
-  "decided": []
+  "decided": [
+   {
+    "date": "2026-12-13",
+    "race": "香港スプリント（G1）",
+    "country": "香港",
+    "track": "シャティン",
+    "distance": "芝1,200 メートル",
+    "winner": "",
+    "link": "",
+    "news": "/news/202611/113002.html",
+    "slug": "2026-12-13_香港スプリント"
+   },
+   {
+    "date": "2026-12-13",
+    "race": "香港マイル（G1）",
+    "country": "香港",
+    "track": "シャティン",
+    "distance": "芝1,600 メートル",
+    "winner": "",
+    "link": "",
+    "news": "/news/202611/113002.html",
+    "slug": "2026-12-13_香港マイル"
+   },
+   {
+    "date": "2026-12-13",
+    "race": "香港カップ（G1）",
+    "country": "香港",
+    "track": "シャティン",
+    "distance": "芝2,000 メートル",
+    "winner": "",
+    "link": "",
+    "news": "/news/202611/113002.html",
+    "slug": "2026-12-13_香港カップ"
+   }
+  ]
  },
  "races": [],
  "record": {
