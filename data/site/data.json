@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-01 04:43",
+ "generated_at": "2026-12-01 08:12",
  "bot": {
   "monitor_days": 50,
   "last_heartbeat": "2026-11-30 09:06",
@@ -19,8 +19,8 @@
  },
  "win5_carry": null,
  "totals": {
-  "bets": 170,
-  "stake": 100600,
+  "bets": 171,
+  "stake": 101600,
   "payout": 94770,
   "hits": 7
  },
@@ -366,6 +366,15 @@
    "hits": 0,
    "cum_profit": -5830,
    "cum_roi": 0.942
+  },
+  {
+   "date": "2026-11-30",
+   "stake": 1000,
+   "payout": 0,
+   "bets": 1,
+   "hits": 0,
+   "cum_profit": -6830,
+   "cum_roi": 0.933
   }
  ],
  "kinds": [
@@ -378,8 +387,8 @@
   },
   {
    "kind": "◎単勝",
-   "bets": 100,
-   "stake": 84700,
+   "bets": 101,
+   "stake": 85700,
    "payout": 81840,
    "hits": 5
   },
@@ -392,19 +401,6 @@
   }
  ],
  "recent": [
-  {
-   "date": "2026-10-12",
-   "race_id": "202605040503",
-   "race": "東京3R",
-   "kind": "馬連",
-   "num": "3-8",
-   "name": "マルスレジーナ×ロワデュモンド",
-   "pos": "0",
-   "odds": 6.6,
-   "stake": 500,
-   "payout": 0,
-   "source": "BOT精算"
-  },
   {
    "date": "2026-10-12",
    "race_id": "202605040504",
@@ -779,6 +775,19 @@
    "pos": "5",
    "odds": 15.2,
    "stake": 800,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-11-30",
+   "race_id": "202605050906",
+   "race": "東京6R",
+   "kind": "◎単勝",
+   "num": "8",
+   "name": "ミツカネブレイブ",
+   "pos": "4",
+   "odds": 50.8,
+   "stake": 1000,
    "payout": 0,
    "source": "BOT精算"
   }
@@ -1406,51 +1415,6 @@
   }
  ],
  "odds_moves": [
-  {
-   "race_id": "202608040712",
-   "race": "京都12R",
-   "num": "9",
-   "name": "キタノソワレ",
-   "date": "2026-10-18",
-   "pos": "9",
-   "points": [
-    {
-     "m": 141,
-     "odds": 24.8,
-     "phase": "pre"
-    },
-    {
-     "m": 114,
-     "odds": 24.3,
-     "phase": "pre"
-    },
-    {
-     "m": 87,
-     "odds": 24.2,
-     "phase": "pre"
-    },
-    {
-     "m": 60,
-     "odds": 23.2,
-     "phase": "pre"
-    },
-    {
-     "m": 34,
-     "odds": 24.4,
-     "phase": "pre"
-    },
-    {
-     "m": 7,
-     "odds": 36.8,
-     "phase": "pre"
-    },
-    {
-     "m": -19,
-     "odds": 49.4,
-     "phase": "final"
-    }
-   ]
-  },
   {
    "race_id": "202604040309",
    "race": "新潟9R",
@@ -2297,6 +2261,56 @@
     {
      "m": -58,
      "odds": 22.7,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202605050906",
+   "race": "東京6R",
+   "num": "8",
+   "name": "ミツカネブレイブ",
+   "date": "2026-11-30",
+   "pos": "4",
+   "points": [
+    {
+     "m": 148,
+     "odds": 27.6,
+     "phase": "pre"
+    },
+    {
+     "m": 122,
+     "odds": 27.9,
+     "phase": "pre"
+    },
+    {
+     "m": 95,
+     "odds": 29.1,
+     "phase": "pre"
+    },
+    {
+     "m": 69,
+     "odds": 27.5,
+     "phase": "pre"
+    },
+    {
+     "m": 42,
+     "odds": 28.1,
+     "phase": "pre"
+    },
+    {
+     "m": 16,
+     "odds": 43.2,
+     "phase": "pre"
+    },
+    {
+     "m": -10,
+     "odds": 50.8,
+     "phase": "final"
+    },
+    {
+     "m": -78,
+     "odds": 50.8,
      "phase": "final"
     }
    ]
