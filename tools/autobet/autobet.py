@@ -1,5 +1,5 @@
 """
-海外発売レースの単勝を、即PATで自動で買う係(2026-11-03・ユーザーの指示「PCで作る」「やれ」)。このPCで動く。
+海外発売レースの馬券(ワイド・香港の歪みワイド・単勝。ワイドは 2026-12-02 追加)を、即PATで自動で買う係(2026-11-03・ユーザーの指示「PCで作る」「やれ」)。このPCで動く。
   plan : 30分ごと(タスクスケジューラ)。GitHub の data/overseas/site.json から、これから発走する発売レースを読み、
          「発走7分前に bet を動かす」予約をタスクスケジューラに入れる(スリープ中なら起こす。電源が切れていて過ぎた分は動かない)
   bet  : 発走7分前。本番の見張り(src/overseas.py)と同じ計算で、その時のJRA公式オッズ・現地のオッズから買い目を決めて即PATで買う。
@@ -38,7 +38,9 @@ SITE = 'https://raw.githubusercontent.com/sajicosaji/keiba-prediction/main/data/
 DEFAULT = {'live': False, 'stake_per_pick': 1000, 'max_per_race': 3000, 'max_per_day': 6000, 'start_min': 7}
 TASK = 'keiba_autobet_'
 BELOW = '⚠ 基準未満(検証では回収95%)'  # 2026-11-03 5年90Rの検証。全部屋の決まりで買い目の1行目に書く
-WINDOW = (3, 10)  # 発走の何分前から何分前までしか買わないか
+WINDOW = (3, 10)
+# 試し運転で入れる馬券(2026-12-02): 単勝と、ワイド(2頭のボックス=1点)。ワイドの手順は画面を見ずに作ったので、ここで確かめる
+TEST_ORDERS = [{'type': '単勝', 'nums': [1], 'yen': 100}, {'type': 'ワイド', 'nums': [1, 2], 'yen': 100}]  # 発走の何分前から何分前までしか買わないか
 
 
 def config():
@@ -184,9 +186,10 @@ def record(now, r, race_no, orders, mode, res):
     with open(f, 'a', newline='', encoding='utf-8') as fh:
         w = csv.writer(fh)
         if new:
-            w.writerow(['at', 'slug', 'race', 'race_no', 'num', 'amount', 'mode', 'bought', 'failed'])
-        for n, a in orders:
-            w.writerow([f'{now:%Y-%m-%d %H:%M}', r['slug'], r['race'], race_no, n, a, mode, res.get('bought'), res.get('failed') or ''])
+            w.writerow(['at', 'slug', 'race', 'race_no', 'type', 'num', 'amount', 'mode', 'bought', 'failed'])
+        for o in orders:
+            w.writerow([f'{now:%Y-%m-%d %H:%M}', r['slug'], r['race'], race_no, o['type'], '-'.join(map(str, o['nums'])),
+                        o['yen'] * o['points'], mode, res.get('bought'), res.get('failed') or ''])
 
 
 def bet(k, now, force_dry=False, no_browser=False, ignore_time=False, quiet=False):
@@ -214,36 +217,60 @@ def bet(k, now, force_dry=False, no_browser=False, ignore_time=False, quiet=Fals
         lock.unlink(missing_ok=True)
 
 
+def make_orders(r, cfg, room):
+    """本番の見張りと同じ買い目を、優先順に並べて上限で削る。
+    優先: ①ワイド上位5頭ボックス(検証150%) ②香港の歪みワイド(推定144%・期待値の高い順) ③単勝(基準未満・期待値の高い順)。
+    上限(1レース・その日の残り)を超えたら、優先の低い方・期待値の低い方から外す(ボックスは丸ごと)"""
+    import ipat
+    wy = int(cfg.get('wide_yen', 100))
+    main = [{'type': 'ワイド', 'nums': r['wide'], 'yen': wy, 'role': 'メイン'}] if r.get('wide') else []
+    dist = [{'type': 'ワイド', 'nums': x['c'], 'yen': wy, 'role': '歪み', 'ev': x['ev']} for x in (r.get('dist') or {}).get('picks') or []]
+    win = [{'type': '単勝', 'nums': [e['num']], 'yen': int(cfg['stake_per_pick']), 'role': 'おまけ', 'ev': e['ev']}
+           for e in sorted(r['entries'], key=lambda e: -(e['ev'] or 0)) if e['pick']]
+    orders = ipat.norm_orders(main + dist + win)
+    cap = min(int(cfg['max_per_race']), room)
+    cut = []
+    while orders and sum(o['yen'] * o['points'] for o in orders) > cap:
+        cut.insert(0, orders.pop())  # 並びの最後(優先の低い方)から外す
+    return orders, cut
+
+
 def _bet(r0, post, now, cfg, force_dry, no_browser, quiet):
-    head = f"{BELOW} 🤖 **自動購入**【{r0['race']}】発走 {post:%H:%M}"
-    manual = ''
+    import ipat
+    close = f"締切(発走2分前・{post - timedelta(minutes=2):%H:%M})"
+    head = f"🤖 **自動購入**【{r0['race']}】発走 {post:%H:%M}"
     try:
         r, state, ov = snapshot_now(r0['slug'], now)
     except Exception as e:
         log(f'買い目の計算に失敗: {type(e).__name__}: {e}')
-        discord(f'{head}\n❌ 買い目の計算ができませんでした({type(e).__name__})。Discordの最終版を見て、締切(発走2分前・{post - timedelta(minutes=2):%H:%M})までに手で買ってください。', quiet)
+        discord(f'{head}\n❌ 買い目の計算ができませんでした({type(e).__name__})。Discordの最終版を見て、{close}までに手で買ってください。', quiet)
         return
-    plan_ = [e for e in sorted(r['entries'], key=lambda e: -(e['ev'] or 0)) if e['pick']]
-    stake = int(cfg['stake_per_pick'])
-    orders = [(e['num'], stake) for e in plan_]
-    names = {e['num']: e for e in plan_}
+    if r.get('country') == '香港':  # 2026-12-02 香港の歪みワイド(本番の見張りと同じ計算をその場で)
+        try:
+            ov.distortion(r, state, now)
+        except Exception as e:
+            log(f'歪みワイドの計算に失敗(歪みは買わない): {type(e).__name__}: {e}')
+            r['dist'] = {}
     if not r['local']['ok'] or not any(e['jra_odds'] for e in r['entries']):
         log('現地かJRAのオッズが無いので判定できない')
         discord(f'{head}\n今回は買いません(現地かJRAのオッズが取れず、判定できない)。', quiet)
         return
-    if not orders:
+    room = int(cfg['max_per_day']) - spent_today(now)
+    orders, cut = make_orders(r, cfg, room)
+    if not orders and not cut:
         log('買い目なし')
-        discord(f'{head}\n👉 今回は買いません(日本馬以外で、現地より2割以上割安・20倍以下の単勝がない)。', quiet)
+        discord(f'{head}\n👉 今回は買いません(ワイドの5頭がそろわず、歪みワイド・単勝の条件に合うものもない)。', quiet)
         return
-    while orders and sum(a for _, a in orders) > cfg['max_per_race']:
-        orders.pop()  # 期待値の低い方から外す
-    room = cfg['max_per_day'] - spent_today(now)
-    while orders and sum(a for _, a in orders) > room:
-        orders.pop()
+    labs = ' / '.join(x for x in ('✅ ワイドは検証で回収150%' if any(o['role'] == 'メイン' for o in orders) else '',
+                                  '🧪 歪みワイドは推定144%(直接の過去検証なし)' if any(o['role'] == '歪み' for o in orders) else '',
+                                  BELOW + '(単勝)' if any(o['role'] == 'おまけ' for o in orders) else '') if x)
+    head = f"{labs} {head}" if labs else head
+    cut_txt = (f"\n上限(1レース{int(cfg['max_per_race']):,}円・1日{int(cfg['max_per_day']):,}円)で外したもの: "
+               + ' / '.join(ipat.order_text(o) for o in cut)) if cut else ''
     if not orders:
-        discord(f'{head}\n今日の上限({cfg["max_per_day"]:,}円)に達しているので買いません。', quiet)
+        discord(f'{head}\n上限に達しているので買いません。{cut_txt}', quiet)
         return
-    manual = ' / '.join(f"単勝 {n}番 {names[n]['name']} {a:,}円" for n, a in orders)
+    manual = ' / '.join(ipat.order_text(o) for o in orders)
     race_no = race_number(r, state, ov)
     if not race_no:
         log('レース番号が決められない(PMUと netkeiba が食い違うか、どちらも無い)')
@@ -252,28 +279,27 @@ def _bet(r0, post, now, cfg, force_dry, no_browser, quiet):
     venues = [r.get('track', ''), r.get('country', ''), '海外']
     dry = force_dry or not cfg['live']
     mode = '試し運転' if dry else '本番'
-    lines = '\n'.join(f"単勝 {n}番 {names[n]['name']} {a:,}円(JRA {names[n]['jra_odds']:.1f}倍・期待値{names[n]['ev']:.2f})" for n, a in orders)
+    lines = '\n'.join(f"【{o['role']}】{ipat.order_text(o)}" + (f"(期待値{o['ev']:.2f})" if o.get('ev') else '') for o in orders)
     log(f"{mode}: {r['race']} {race_no}R {manual}")
     if no_browser:
         log('(即PATは開かない指定)')
-        return {'race_no': race_no, 'orders': orders, 'venues': venues}
+        return {'race_no': race_no, 'orders': orders, 'venues': venues, 'cut': cut, 'text': f'{head}\n{lines}{cut_txt}'}
     cr = C.load()
     if not cr:
         discord(f'{head}\n❌ ログイン情報が入っていないので買えません(「1_ログイン情報を入れる.bat」)。手で買ってください: **{manual}**', quiet)
         return
-    import ipat
     res = ipat.buy(cr, venues, race_no, orders, dry=dry, log=log)
     record(now, r, race_no, orders, mode, res)
-    total = sum(a for _, a in orders)
+    total = sum(o['yen'] * o['points'] for o in orders)
     if res['ok'] and res['bought']:
-        discord(f"{head}\n✅ **購入しました**({race_no}R・合計{total:,}円)\n{lines}\n即PATの購入履歴でも確かめてください。手で同じ馬券を買わないでください。", quiet)
+        discord(f"{head}\n✅ **購入しました**({race_no}R・合計{total:,}円)\n{lines}{cut_txt}\n即PATの購入履歴でも確かめてください。手で同じ馬券を買わないでください。", quiet)
     elif res['ok'] and dry:
-        discord(f"{head}\n🧪 試し運転: 即PATで購入予定リストに入れ、合計{total:,}円を入れるところまで進みました(購入はしていません)。\n{lines}\n"
-                f"本番は「3_本番にする.bat」。このレースを買うなら、締切(発走2分前・{post - timedelta(minutes=2):%H:%M})までに手で買ってください。", quiet)
+        discord(f"{head}\n🧪 試し運転: 即PATで購入予定リストに入れ、合計{total:,}円を入れるところまで進みました(購入はしていません)。\n{lines}{cut_txt}\n"
+                f"本番は「3_本番にする.bat」。このレースを買うなら、{close}までに手で買ってください。", quiet)
     elif res['bought'] is None:
         discord(f"{head}\n⚠ 「購入」を押した後の確認ができませんでした。**即PATの購入履歴を見て**、買えていなければ手で買ってください: **{manual}**", quiet)
     else:
-        discord(f"{head}\n❌ 自動購入が「{res['failed']}」の段階で止まりました。締切(発走2分前・{post - timedelta(minutes=2):%H:%M})までに手で買ってください: **{manual}**", quiet)
+        discord(f"{head}\n❌ 自動購入が「{res['failed']}」の段階で止まりました。{close}までに手で買ってください: **{manual}**", quiet)
 
 
 # ---------------------------------------------------------------- 試し運転
@@ -293,16 +319,15 @@ def test(now, quiet=False):
             out = {}
             log(f'海外レースの準備に失敗: {type(e).__name__}')
         if out.get('race_no'):
-            num = out['orders'][0][0] if out.get('orders') else 1
-            res = ipat.buy(cr, out['venues'], out['race_no'], [(num, 100)], dry=True, log=log)
-            _report_test(f"{r['race']} {out['race_no']}R 単勝{num}番 100円", res, quiet)
+            res = ipat.buy(cr, out['venues'], out['race_no'], TEST_ORDERS, dry=True, log=log)
+            _report_test(f"{r['race']} {out['race_no']}R 単勝1番・ワイド1-2 各100円", res, quiet)
             return
     venue, race_no = todays_jra(now)
     if not venue:
         print('いま発売中のレースが見つかりません(即PATの受付時間に、もう一度試してください)。')
         return
-    res = ipat.buy(cr, [venue], race_no, [(1, 100)], dry=True, log=log)
-    _report_test(f'{venue} {race_no}R 単勝1番 100円', res, quiet)
+    res = ipat.buy(cr, [venue], race_no, TEST_ORDERS, dry=True, log=log)
+    _report_test(f'{venue} {race_no}R 単勝1番・ワイド1-2 各100円', res, quiet)
 
 
 def _report_test(what, res, quiet):
@@ -349,7 +374,7 @@ def status(now):
         rows = list(csv.DictReader(open(f, encoding='utf-8')))[-6:]
         print('最近の記録:')
         for x in rows:
-            print(f"  {x['at']} {x['race'][:16]} {x['race_no']}R 単勝{x['num']}番 {int(x['amount']):,}円 {x['mode']} 購入={x['bought']} {x['failed']}")
+            print(f"  {x['at']} {x['race'][:16]} {x['race_no']}R {x.get('type', '単勝')} {x['num']} {int(x['amount']):,}円 {x['mode']} 購入={x['bought']} {x['failed']}")
 
 
 def main():
