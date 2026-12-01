@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-01 05:22",
+ "generated_at": "2026-12-02 02:30",
  "schedule": {
-  "checked_at": "2026-12-01 05:22",
+  "checked_at": "2026-12-02 02:30",
   "designated": [
    {
     "date": "2026-12-13",
@@ -123,6 +123,14 @@
   ]
  },
  "wide_record": {
+  "races": 0,
+  "stake": 0,
+  "payout": 0,
+  "hits": 0,
+  "roi": 0,
+  "list": []
+ },
+ "dist_record": {
   "races": 0,
   "stake": 0,
   "payout": 0,
