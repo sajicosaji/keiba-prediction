@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-06 00:46",
+ "generated_at": "2026-12-06 03:42",
  "bot": {
   "monitor_days": 51,
   "last_heartbeat": "2026-12-05 09:06",
@@ -19,8 +19,8 @@
  },
  "win5_carry": null,
  "totals": {
-  "bets": 171,
-  "stake": 101600,
+  "bets": 176,
+  "stake": 105500,
   "payout": 94770,
   "hits": 7
  },
@@ -375,20 +375,29 @@
    "hits": 0,
    "cum_profit": -6830,
    "cum_roi": 0.933
+  },
+  {
+   "date": "2026-12-05",
+   "stake": 3900,
+   "payout": 0,
+   "bets": 5,
+   "hits": 0,
+   "cum_profit": -10730,
+   "cum_roi": 0.898
   }
  ],
  "kinds": [
   {
    "kind": "穴単勝",
-   "bets": 18,
-   "stake": 4400,
+   "bets": 19,
+   "stake": 4700,
    "payout": 5490,
    "hits": 1
   },
   {
    "kind": "◎単勝",
-   "bets": 101,
-   "stake": 85700,
+   "bets": 105,
+   "stake": 89300,
    "payout": 81840,
    "hits": 5
   },
@@ -401,71 +410,6 @@
   }
  ],
  "recent": [
-  {
-   "date": "2026-10-12",
-   "race_id": "202605040504",
-   "race": "東京4R",
-   "kind": "◎単勝",
-   "num": "6",
-   "name": "クリアクォーツ",
-   "pos": "11",
-   "odds": 67.0,
-   "stake": 1000,
-   "payout": 0,
-   "source": "BOT精算"
-  },
-  {
-   "date": "2026-10-12",
-   "race_id": "202605040510",
-   "race": "東京10R",
-   "kind": "馬連",
-   "num": "8-11",
-   "name": "レッドバンデ×ホウオウアートマン",
-   "pos": "0",
-   "odds": 27.8,
-   "stake": 100,
-   "payout": 0,
-   "source": "BOT精算"
-  },
-  {
-   "date": "2026-10-12",
-   "race_id": "202605040510",
-   "race": "東京10R",
-   "kind": "馬連",
-   "num": "10-11",
-   "name": "レッドバンデ×ロードガレリア",
-   "pos": "0",
-   "odds": 8.3,
-   "stake": 500,
-   "payout": 0,
-   "source": "BOT精算"
-  },
-  {
-   "date": "2026-10-12",
-   "race_id": "202608040511",
-   "race": "京都11R",
-   "kind": "◎単勝",
-   "num": "14",
-   "name": "ワイドラトゥール",
-   "pos": "12",
-   "odds": 28.4,
-   "stake": 800,
-   "payout": 0,
-   "source": "BOT精算"
-  },
-  {
-   "date": "2026-10-17",
-   "race_id": "202604040102",
-   "race": "新潟2R",
-   "kind": "穴単勝",
-   "num": "1",
-   "name": "エボニーウイング",
-   "pos": "3",
-   "odds": 42.6,
-   "stake": 300,
-   "payout": 0,
-   "source": "BOT精算"
-  },
   {
    "date": "2026-10-17",
    "race_id": "202604040106",
@@ -788,6 +732,71 @@
    "pos": "4",
    "odds": 50.8,
    "stake": 1000,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-05",
+   "race_id": "202606050103",
+   "race": "中山3R",
+   "kind": "◎単勝",
+   "num": "14",
+   "name": "テリオスブギ",
+   "pos": "9",
+   "odds": 22.7,
+   "stake": 1000,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-05",
+   "race_id": "202606050106",
+   "race": "中山6R",
+   "kind": "◎単勝",
+   "num": "8",
+   "name": "アーヴディレージュ",
+   "pos": "5",
+   "odds": 39.9,
+   "stake": 800,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-05",
+   "race_id": "202607040103",
+   "race": "中京3R",
+   "kind": "◎単勝",
+   "num": "5",
+   "name": "デュアルロール",
+   "pos": "6",
+   "odds": 18.6,
+   "stake": 800,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-05",
+   "race_id": "202607040110",
+   "race": "中京10R",
+   "kind": "◎単勝",
+   "num": "4",
+   "name": "セレーノ",
+   "pos": "4",
+   "odds": 38.9,
+   "stake": 1000,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-05",
+   "race_id": "202609050104",
+   "race": "阪神4R",
+   "kind": "穴単勝",
+   "num": "8",
+   "name": "レガリアフォリア",
+   "pos": "4",
+   "odds": 32.9,
+   "stake": 300,
    "payout": 0,
    "source": "BOT精算"
   }
@@ -2520,231 +2529,6 @@
  ],
  "odds_moves": [
   {
-   "race_id": "202604040309",
-   "race": "新潟9R",
-   "num": "6",
-   "name": "ラブカムーン",
-   "date": "2026-10-24",
-   "pos": "7",
-   "points": [
-    {
-     "m": 144,
-     "odds": 20.8,
-     "phase": "pre"
-    },
-    {
-     "m": 118,
-     "odds": 21.1,
-     "phase": "pre"
-    },
-    {
-     "m": 90,
-     "odds": 20.5,
-     "phase": "pre"
-    },
-    {
-     "m": 63,
-     "odds": 21.1,
-     "phase": "pre"
-    },
-    {
-     "m": 36,
-     "odds": 23.8,
-     "phase": "pre"
-    },
-    {
-     "m": 9,
-     "odds": 27.1,
-     "phase": "pre"
-    },
-    {
-     "m": -20,
-     "odds": 33.7,
-     "phase": "final"
-    }
-   ]
-  },
-  {
-   "race_id": "202605041005",
-   "race": "東京5R",
-   "num": "6",
-   "name": "タイセイリメンバー",
-   "date": "2026-10-31",
-   "pos": "4",
-   "points": [
-    {
-     "m": 139,
-     "odds": 13.3,
-     "phase": "pre"
-    },
-    {
-     "m": 112,
-     "odds": 13.4,
-     "phase": "pre"
-    },
-    {
-     "m": 85,
-     "odds": 14.4,
-     "phase": "pre"
-    },
-    {
-     "m": 59,
-     "odds": 14.7,
-     "phase": "pre"
-    },
-    {
-     "m": 31,
-     "odds": 13.5,
-     "phase": "pre"
-    },
-    {
-     "m": -23,
-     "odds": 7.4,
-     "phase": "final"
-    },
-    {
-     "m": -118,
-     "odds": 7.4,
-     "phase": "final"
-    }
-   ]
-  },
-  {
-   "race_id": "202605041008",
-   "race": "東京8R",
-   "num": "2",
-   "name": "プレダトゥール",
-   "date": "2026-10-31",
-   "pos": "8",
-   "points": [
-    {
-     "m": 139,
-     "odds": 24.7,
-     "phase": "pre"
-    },
-    {
-     "m": 113,
-     "odds": 25.1,
-     "phase": "pre"
-    },
-    {
-     "m": 86,
-     "odds": 25.4,
-     "phase": "pre"
-    },
-    {
-     "m": 59,
-     "odds": 24.9,
-     "phase": "pre"
-    },
-    {
-     "m": 32,
-     "odds": 25.6,
-     "phase": "pre"
-    },
-    {
-     "m": -23,
-     "odds": 23.9,
-     "phase": "final"
-    }
-   ]
-  },
-  {
-   "race_id": "202605050204",
-   "race": "東京4R",
-   "num": "16",
-   "name": "フリューゲルホープ",
-   "date": "2026-11-08",
-   "pos": "9",
-   "points": [
-    {
-     "m": 137,
-     "odds": 28.6,
-     "phase": "pre"
-    },
-    {
-     "m": 107,
-     "odds": 29.9,
-     "phase": "pre"
-    },
-    {
-     "m": 78,
-     "odds": 30.8,
-     "phase": "pre"
-    },
-    {
-     "m": 51,
-     "odds": 42.6,
-     "phase": "pre"
-    },
-    {
-     "m": 24,
-     "odds": 49.4,
-     "phase": "pre"
-    },
-    {
-     "m": -19,
-     "odds": 134.2,
-     "phase": "final"
-    },
-    {
-     "m": -169,
-     "odds": 134.2,
-     "phase": "final"
-    }
-   ]
-  },
-  {
-   "race_id": "202608050206",
-   "race": "京都6R",
-   "num": "2",
-   "name": "タントスペランツァ",
-   "date": "2026-11-08",
-   "pos": "5",
-   "points": [
-    {
-     "m": 147,
-     "odds": 32.3,
-     "phase": "pre"
-    },
-    {
-     "m": 120,
-     "odds": 32.4,
-     "phase": "pre"
-    },
-    {
-     "m": 90,
-     "odds": 33.0,
-     "phase": "pre"
-    },
-    {
-     "m": 63,
-     "odds": 33.9,
-     "phase": "pre"
-    },
-    {
-     "m": 36,
-     "odds": 37.6,
-     "phase": "pre"
-    },
-    {
-     "m": 9,
-     "odds": 49.8,
-     "phase": "pre"
-    },
-    {
-     "m": -18,
-     "odds": 46.6,
-     "phase": "final"
-    },
-    {
-     "m": -73,
-     "odds": 46.6,
-     "phase": "final"
-    }
-   ]
-  },
-  {
    "race_id": "202603030301",
    "race": "福島1R",
    "num": "9",
@@ -3415,6 +3199,221 @@
     {
      "m": -78,
      "odds": 50.8,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202606050103",
+   "race": "中山3R",
+   "num": "14",
+   "name": "テリオスブギ",
+   "date": "2026-12-05",
+   "pos": "9",
+   "points": [
+    {
+     "m": 110,
+     "odds": 18.1,
+     "phase": "pre"
+    },
+    {
+     "m": 81,
+     "odds": 16.6,
+     "phase": "pre"
+    },
+    {
+     "m": 51,
+     "odds": 17.9,
+     "phase": "pre"
+    },
+    {
+     "m": 24,
+     "odds": 20.7,
+     "phase": "pre"
+    },
+    {
+     "m": -18,
+     "odds": 22.7,
+     "phase": "final"
+    },
+    {
+     "m": -183,
+     "odds": 22.7,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202609050104",
+   "race": "阪神4R",
+   "num": "8",
+   "name": "レガリアフォリア",
+   "date": "2026-12-05",
+   "pos": "4",
+   "points": [
+    {
+     "m": 130,
+     "odds": 28.8,
+     "phase": "pre"
+    },
+    {
+     "m": 101,
+     "odds": 26.4,
+     "phase": "pre"
+    },
+    {
+     "m": 71,
+     "odds": 28.2,
+     "phase": "pre"
+    },
+    {
+     "m": 44,
+     "odds": 29.7,
+     "phase": "pre"
+    },
+    {
+     "m": 17,
+     "odds": 28.4,
+     "phase": "pre"
+    },
+    {
+     "m": -12,
+     "odds": 32.9,
+     "phase": "final"
+    },
+    {
+     "m": -163,
+     "odds": 32.9,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202607040103",
+   "race": "中京3R",
+   "num": "5",
+   "name": "デュアルロール",
+   "date": "2026-12-05",
+   "pos": "6",
+   "points": [
+    {
+     "m": 90,
+     "odds": 14.3,
+     "phase": "pre"
+    },
+    {
+     "m": 61,
+     "odds": 14.6,
+     "phase": "pre"
+    },
+    {
+     "m": 31,
+     "odds": 14.3,
+     "phase": "pre"
+    },
+    {
+     "m": -23,
+     "odds": 18.6,
+     "phase": "final"
+    },
+    {
+     "m": -203,
+     "odds": 18.6,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202606050106",
+   "race": "中山6R",
+   "num": "8",
+   "name": "アーヴディレージュ",
+   "date": "2026-12-05",
+   "pos": "5",
+   "points": [
+    {
+     "m": 148,
+     "odds": 18.5,
+     "phase": "pre"
+    },
+    {
+     "m": 121,
+     "odds": 19.1,
+     "phase": "pre"
+    },
+    {
+     "m": 92,
+     "odds": 16.9,
+     "phase": "pre"
+    },
+    {
+     "m": 64,
+     "odds": 20.0,
+     "phase": "pre"
+    },
+    {
+     "m": 37,
+     "odds": 20.7,
+     "phase": "pre"
+    },
+    {
+     "m": 10,
+     "odds": 27.4,
+     "phase": "pre"
+    },
+    {
+     "m": -18,
+     "odds": 39.9,
+     "phase": "final"
+    },
+    {
+     "m": -73,
+     "odds": 39.9,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202607040110",
+   "race": "中京10R",
+   "num": "4",
+   "name": "セレーノ",
+   "date": "2026-12-05",
+   "pos": "4",
+   "points": [
+    {
+     "m": 147,
+     "odds": 24.4,
+     "phase": "pre"
+    },
+    {
+     "m": 120,
+     "odds": 23.6,
+     "phase": "pre"
+    },
+    {
+     "m": 92,
+     "odds": 24.7,
+     "phase": "pre"
+    },
+    {
+     "m": 65,
+     "odds": 25.0,
+     "phase": "pre"
+    },
+    {
+     "m": 37,
+     "odds": 25.3,
+     "phase": "pre"
+    },
+    {
+     "m": 7,
+     "odds": 24.7,
+     "phase": "pre"
+    },
+    {
+     "m": -21,
+     "odds": 38.9,
      "phase": "final"
     }
    ]
