@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07 00:30",
+ "generated_at": "2026-12-07 03:37",
  "bot": {
   "monitor_days": 52,
   "last_heartbeat": "2026-12-06 09:05",
@@ -19,8 +19,8 @@
  },
  "win5_carry": null,
  "totals": {
-  "bets": 176,
-  "stake": 105500,
+  "bets": 179,
+  "stake": 108300,
   "payout": 94770,
   "hits": 7
  },
@@ -384,6 +384,15 @@
    "hits": 0,
    "cum_profit": -10730,
    "cum_roi": 0.898
+  },
+  {
+   "date": "2026-12-06",
+   "stake": 2800,
+   "payout": 0,
+   "bets": 3,
+   "hits": 0,
+   "cum_profit": -13530,
+   "cum_roi": 0.875
   }
  ],
  "kinds": [
@@ -396,8 +405,8 @@
   },
   {
    "kind": "◎単勝",
-   "bets": 105,
-   "stake": 89300,
+   "bets": 108,
+   "stake": 92100,
    "payout": 81840,
    "hits": 5
   },
@@ -410,45 +419,6 @@
   }
  ],
  "recent": [
-  {
-   "date": "2026-10-17",
-   "race_id": "202604040106",
-   "race": "新潟6R",
-   "kind": "◎単勝",
-   "num": "5",
-   "name": "コーディアリー",
-   "pos": "10",
-   "odds": 32.3,
-   "stake": 1000,
-   "payout": 0,
-   "source": "BOT精算"
-  },
-  {
-   "date": "2026-10-17",
-   "race_id": "202605040602",
-   "race": "東京2R",
-   "kind": "◎単勝",
-   "num": "10",
-   "name": "ティアラスピリット",
-   "pos": "5",
-   "odds": 24.8,
-   "stake": 1000,
-   "payout": 0,
-   "source": "BOT精算"
-  },
-  {
-   "date": "2026-10-17",
-   "race_id": "202605040604",
-   "race": "東京4R",
-   "kind": "◎単勝",
-   "num": "18",
-   "name": "マイネルカピラリス",
-   "pos": "12",
-   "odds": 74.1,
-   "stake": 800,
-   "payout": 0,
-   "source": "BOT精算"
-  },
   {
    "date": "2026-10-18",
    "race_id": "202604040203",
@@ -797,6 +767,45 @@
    "pos": "4",
    "odds": 32.9,
    "stake": 300,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-06",
+   "race_id": "202606050205",
+   "race": "中山5R",
+   "kind": "◎単勝",
+   "num": "1",
+   "name": "ショウユーブライト",
+   "pos": "11",
+   "odds": 57.2,
+   "stake": 1000,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-06",
+   "race_id": "202606050206",
+   "race": "中山6R",
+   "kind": "◎単勝",
+   "num": "1",
+   "name": "キングボーイ",
+   "pos": "5",
+   "odds": 11.0,
+   "stake": 800,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-06",
+   "race_id": "202607040211",
+   "race": "中京11R",
+   "kind": "◎単勝",
+   "num": "4",
+   "name": "パイロマンサー",
+   "pos": "3",
+   "odds": 23.8,
+   "stake": 1000,
    "payout": 0,
    "source": "BOT精算"
   }
@@ -2529,121 +2538,6 @@
  ],
  "odds_moves": [
   {
-   "race_id": "202603030301",
-   "race": "福島1R",
-   "num": "9",
-   "name": "ジョン",
-   "date": "2026-11-14",
-   "pos": "9",
-   "points": [
-    {
-     "m": 33,
-     "odds": 22.2,
-     "phase": "pre"
-    },
-    {
-     "m": -11,
-     "odds": 21.4,
-     "phase": "final"
-    },
-    {
-     "m": -272,
-     "odds": 21.4,
-     "phase": "final"
-    }
-   ]
-  },
-  {
-   "race_id": "202603030305",
-   "race": "福島5R",
-   "num": "6",
-   "name": "フレンドリーキング",
-   "date": "2026-11-14",
-   "pos": "15",
-   "points": [
-    {
-     "m": 143,
-     "odds": 23.7,
-     "phase": "pre"
-    },
-    {
-     "m": 114,
-     "odds": 25.0,
-     "phase": "pre"
-    },
-    {
-     "m": 87,
-     "odds": 25.4,
-     "phase": "pre"
-    },
-    {
-     "m": 60,
-     "odds": 25.7,
-     "phase": "pre"
-    },
-    {
-     "m": 31,
-     "odds": 27.7,
-     "phase": "pre"
-    },
-    {
-     "m": -23,
-     "odds": 54.8,
-     "phase": "final"
-    },
-    {
-     "m": -132,
-     "odds": 54.8,
-     "phase": "final"
-    }
-   ]
-  },
-  {
-   "race_id": "202603030405",
-   "race": "福島5R",
-   "num": "5",
-   "name": "ヘルメスギャング",
-   "date": "2026-11-15",
-   "pos": "8",
-   "points": [
-    {
-     "m": 138,
-     "odds": 12.8,
-     "phase": "pre"
-    },
-    {
-     "m": 109,
-     "odds": 12.6,
-     "phase": "pre"
-    },
-    {
-     "m": 82,
-     "odds": 12.6,
-     "phase": "pre"
-    },
-    {
-     "m": 55,
-     "odds": 12.9,
-     "phase": "pre"
-    },
-    {
-     "m": 27,
-     "odds": 15.5,
-     "phase": "pre"
-    },
-    {
-     "m": -14,
-     "odds": 27.1,
-     "phase": "final"
-    },
-    {
-     "m": -136,
-     "odds": 27.1,
-     "phase": "final"
-    }
-   ]
-  },
-  {
    "race_id": "202603030506",
    "race": "福島6R",
    "num": "10",
@@ -3414,6 +3308,141 @@
     {
      "m": -21,
      "odds": 38.9,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202606050205",
+   "race": "中山5R",
+   "num": "1",
+   "name": "ショウユーブライト",
+   "date": "2026-12-06",
+   "pos": "11",
+   "points": [
+    {
+     "m": 138,
+     "odds": 37.4,
+     "phase": "pre"
+    },
+    {
+     "m": 110,
+     "odds": 36.0,
+     "phase": "pre"
+    },
+    {
+     "m": 83,
+     "odds": 34.7,
+     "phase": "pre"
+    },
+    {
+     "m": 54,
+     "odds": 33.5,
+     "phase": "pre"
+    },
+    {
+     "m": 28,
+     "odds": 35.9,
+     "phase": "pre"
+    },
+    {
+     "m": -13,
+     "odds": 57.2,
+     "phase": "final"
+    },
+    {
+     "m": -122,
+     "odds": 57.2,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202606050206",
+   "race": "中山6R",
+   "num": "1",
+   "name": "キングボーイ",
+   "date": "2026-12-06",
+   "pos": "5",
+   "points": [
+    {
+     "m": 140,
+     "odds": 12.4,
+     "phase": "pre"
+    },
+    {
+     "m": 113,
+     "odds": 12.1,
+     "phase": "pre"
+    },
+    {
+     "m": 84,
+     "odds": 12.6,
+     "phase": "pre"
+    },
+    {
+     "m": 58,
+     "odds": 13.4,
+     "phase": "pre"
+    },
+    {
+     "m": 31,
+     "odds": 14.4,
+     "phase": "pre"
+    },
+    {
+     "m": -10,
+     "odds": 11.0,
+     "phase": "final"
+    },
+    {
+     "m": -92,
+     "odds": 11.0,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202607040211",
+   "race": "中京11R",
+   "num": "4",
+   "name": "パイロマンサー",
+   "date": "2026-12-06",
+   "pos": "3",
+   "points": [
+    {
+     "m": 143,
+     "odds": 19.7,
+     "phase": "pre"
+    },
+    {
+     "m": 116,
+     "odds": 19.9,
+     "phase": "pre"
+    },
+    {
+     "m": 88,
+     "odds": 20.2,
+     "phase": "pre"
+    },
+    {
+     "m": 59,
+     "odds": 20.7,
+     "phase": "pre"
+    },
+    {
+     "m": 32,
+     "odds": 20.8,
+     "phase": "pre"
+    },
+    {
+     "m": 5,
+     "odds": 24.0,
+     "phase": "pre"
+    },
+    {
+     "m": -21,
+     "odds": 23.8,
      "phase": "final"
     }
    ]
