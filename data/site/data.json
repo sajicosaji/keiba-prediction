@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-06 16:54",
+ "generated_at": "2026-12-06 17:07",
  "bot": {
   "monitor_days": 52,
   "last_heartbeat": "2026-12-06 09:05",
@@ -14,8 +14,8 @@
   ]
  },
  "next_meeting": {
-  "date": "2026-12-06",
-  "label": "12/6(日) 中山・中京・阪神"
+  "date": "2026-12-12",
+  "label": "12/12(土) 中山・中京・阪神"
  },
  "win5_carry": null,
  "totals": {
