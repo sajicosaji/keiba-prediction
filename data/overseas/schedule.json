@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-06 10:02",
+ "checked_at": "2026-12-06 17:58",
  "designated": [
   {
    "date": "2026-12-13",
@@ -46,8 +46,8 @@
    "track": "シャティン",
    "distance": "芝1,200 メートル",
    "winner": "",
-   "link": "",
-   "news": "/news/202611/113002.html",
+   "link": "/keiba/overseas/race/2026hkir/sprint/",
+   "news": "",
    "slug": "2026-12-13_香港スプリント"
   },
   {
@@ -57,8 +57,8 @@
    "track": "シャティン",
    "distance": "芝1,600 メートル",
    "winner": "",
-   "link": "",
-   "news": "/news/202611/113002.html",
+   "link": "/keiba/overseas/race/2026hkir/mile/",
+   "news": "",
    "slug": "2026-12-13_香港マイル"
   },
   {
@@ -68,8 +68,8 @@
    "track": "シャティン",
    "distance": "芝2,000 メートル",
    "winner": "",
-   "link": "",
-   "news": "/news/202611/113002.html",
+   "link": "/keiba/overseas/race/2026hkir/cup/",
+   "news": "",
    "slug": "2026-12-13_香港カップ"
   }
  ]

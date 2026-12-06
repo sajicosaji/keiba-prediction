@@ -1,13 +1,13 @@
 {
- "link": "",
+ "link": "/keiba/overseas/race/2026hkir/cup/",
  "sale_start": "",
- "post": "",
+ "post": "2026-12-13 17:50",
  "entries": [],
  "scratched": [],
  "ref": {},
  "ref_time": "",
  "ref_source": "",
- "jra_time": "",
+ "jra_time": "2026-12-06 17:58",
  "date": "2026-12-13",
  "race": "香港カップ（G1）",
  "country": "香港",
@@ -15,7 +15,7 @@
  "distance": "芝2,000 メートル",
  "winner": "",
  "slug": "2026-12-13_香港カップ",
- "news": "/news/202611/113002.html",
+ "news": "",
  "en_race": "Hong Kong Cup",
  "local": {
   "source": "現地のオッズなし",
@@ -25,6 +25,6 @@
  "method": "判定できず",
  "picks": [],
  "wide": [],
- "checked_at": "2026-12-06 10:02",
+ "checked_at": "2026-12-06 17:58",
  "stake_per_pick": 1000
 }
