@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-07 03:46",
+ "generated_at": "2026-12-07 10:17",
  "schedule": {
-  "checked_at": "2026-12-07 03:46",
+  "checked_at": "2026-12-07 10:17",
   "designated": [
    {
     "date": "2026-12-13",
@@ -86,7 +86,7 @@
    "ref": {},
    "ref_time": "",
    "ref_source": "",
-   "jra_time": "2026-12-07 03:46",
+   "jra_time": "2026-12-07 10:17",
    "date": "2026-12-13",
    "race": "香港カップ（G1）",
    "country": "香港",
@@ -104,7 +104,7 @@
    "method": "判定できず",
    "picks": [],
    "wide": [],
-   "checked_at": "2026-12-07 03:46",
+   "checked_at": "2026-12-07 10:17",
    "stake_per_pick": 1000
   },
   {
@@ -116,7 +116,7 @@
    "ref": {},
    "ref_time": "",
    "ref_source": "",
-   "jra_time": "2026-12-07 03:46",
+   "jra_time": "2026-12-07 10:17",
    "date": "2026-12-13",
    "race": "香港スプリント（G1）",
    "country": "香港",
@@ -134,7 +134,7 @@
    "method": "判定できず",
    "picks": [],
    "wide": [],
-   "checked_at": "2026-12-07 03:46",
+   "checked_at": "2026-12-07 10:17",
    "stake_per_pick": 1000
   },
   {
@@ -146,7 +146,7 @@
    "ref": {},
    "ref_time": "",
    "ref_source": "",
-   "jra_time": "2026-12-07 03:46",
+   "jra_time": "2026-12-07 10:17",
    "date": "2026-12-13",
    "race": "香港マイル（G1）",
    "country": "香港",
@@ -164,7 +164,7 @@
    "method": "判定できず",
    "picks": [],
    "wide": [],
-   "checked_at": "2026-12-07 03:46",
+   "checked_at": "2026-12-07 10:17",
    "stake_per_pick": 1000
   }
  ],
