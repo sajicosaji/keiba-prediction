@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-13 10:47",
+ "generated_at": "2026-12-13 10:54",
  "bot": {
   "monitor_days": 55,
   "last_heartbeat": "2026-12-13 09:05",
@@ -19,8 +19,8 @@
  },
  "win5_carry": null,
  "totals": {
-  "bets": 179,
-  "stake": 108300,
+  "bets": 180,
+  "stake": 108600,
   "payout": 94770,
   "hits": 7
  },
@@ -393,13 +393,22 @@
    "hits": 0,
    "cum_profit": -13530,
    "cum_roi": 0.875
+  },
+  {
+   "date": "2026-12-13",
+   "stake": 300,
+   "payout": 0,
+   "bets": 1,
+   "hits": 0,
+   "cum_profit": -13830,
+   "cum_roi": 0.873
   }
  ],
  "kinds": [
   {
    "kind": "穴単勝",
-   "bets": 19,
-   "stake": 4700,
+   "bets": 20,
+   "stake": 5000,
    "payout": 5490,
    "hits": 1
   },
@@ -419,19 +428,6 @@
   }
  ],
  "recent": [
-  {
-   "date": "2026-10-18",
-   "race_id": "202604040203",
-   "race": "新潟3R",
-   "kind": "◎単勝",
-   "num": "13",
-   "name": "トーセンシントラ",
-   "pos": "10",
-   "odds": 50.5,
-   "stake": 800,
-   "payout": 0,
-   "source": "BOT精算"
-  },
   {
    "date": "2026-10-18",
    "race_id": "202608040712",
@@ -806,6 +802,19 @@
    "pos": "3",
    "odds": 23.8,
    "stake": 1000,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-13",
+   "race_id": "202607040401",
+   "race": "中京1R",
+   "kind": "穴単勝",
+   "num": "9",
+   "name": "ミラクルケリー",
+   "pos": "11",
+   "odds": 40.9,
+   "stake": 300,
    "payout": 0,
    "source": "BOT精算"
   }
@@ -1341,56 +1350,6 @@
   }
  ],
  "odds_moves": [
-  {
-   "race_id": "202603030506",
-   "race": "福島6R",
-   "num": "10",
-   "name": "バケラッタ",
-   "date": "2026-11-21",
-   "pos": "5",
-   "points": [
-    {
-     "m": 143,
-     "odds": 15.0,
-     "phase": "pre"
-    },
-    {
-     "m": 116,
-     "odds": 15.3,
-     "phase": "pre"
-    },
-    {
-     "m": 89,
-     "odds": 15.0,
-     "phase": "pre"
-    },
-    {
-     "m": 62,
-     "odds": 18.1,
-     "phase": "pre"
-    },
-    {
-     "m": 35,
-     "odds": 18.0,
-     "phase": "pre"
-    },
-    {
-     "m": 8,
-     "odds": 22.2,
-     "phase": "pre"
-    },
-    {
-     "m": -19,
-     "odds": 20.1,
-     "phase": "final"
-    },
-    {
-     "m": -87,
-     "odds": 20.1,
-     "phase": "final"
-    }
-   ]
-  },
   {
    "race_id": "202608050506",
    "race": "京都6R",
@@ -2247,6 +2206,26 @@
     {
      "m": -21,
      "odds": 23.8,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202607040401",
+   "race": "中京1R",
+   "num": "9",
+   "name": "ミラクルケリー",
+   "date": "2026-12-13",
+   "pos": "11",
+   "points": [
+    {
+     "m": 33,
+     "odds": 21.1,
+     "phase": "pre"
+    },
+    {
+     "m": -11,
+     "odds": 40.9,
      "phase": "final"
     }
    ]
