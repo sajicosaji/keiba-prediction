@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-15 23:52",
+ "generated_at": "2026-12-16 00:27",
  "schedule": {
-  "checked_at": "2026-12-15 23:52",
+  "checked_at": "2026-12-16 00:27",
   "designated": [
    {
     "date": "2026-12-13",
@@ -40,41 +40,7 @@
     "sale": true
    }
   ],
-  "decided": [
-   {
-    "date": "2026-12-13",
-    "race": "香港スプリント（G1）",
-    "country": "香港",
-    "track": "シャティン",
-    "distance": "芝1,200 メートル",
-    "winner": "",
-    "link": "/keiba/overseas/race/2026hkir/sprint/",
-    "news": "",
-    "slug": "2026-12-13_香港スプリント"
-   },
-   {
-    "date": "2026-12-13",
-    "race": "香港マイル（G1）",
-    "country": "香港",
-    "track": "シャティン",
-    "distance": "芝1,600 メートル",
-    "winner": "",
-    "link": "/keiba/overseas/race/2026hkir/mile/",
-    "news": "",
-    "slug": "2026-12-13_香港マイル"
-   },
-   {
-    "date": "2026-12-13",
-    "race": "香港カップ（G1）",
-    "country": "香港",
-    "track": "シャティン",
-    "distance": "芝2,000 メートル",
-    "winner": "",
-    "link": "/keiba/overseas/race/2026hkir/cup/",
-    "news": "",
-    "slug": "2026-12-13_香港カップ"
-   }
-  ]
+  "decided": []
  },
  "races": [
   {
