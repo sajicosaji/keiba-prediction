@@ -109,9 +109,16 @@ def nk_backup():
     assert len(o) == 13, o
     res = overseas.nk_result('2026H1020108')
     assert res['win_num'] == 11 and res['wide'].get((1, 11)) == 3930 and len(res['wide']) == 3, res
-    lst = overseas.nk_list(overseas.datetime(2026, 12, 13, tzinfo=overseas.JST))
-    assert '2026H1020108' in lst, lst
-    return '出馬表13頭・発走17:55・JRAオッズ13頭・ワイド払戻3組'
+    # 2026-12-16 新しいレースの見つけ方: db.netkeiba の一覧 → (GitHubのサーバーからは読めない)番号当て。番号当ては毎回確かめる
+    hit, ids = overseas.nk_meeting(2026, 'H1', 2)
+    assert hit and {'2026H1020105', '2026H1020107', '2026H1020108'} <= set(ids), (hit, ids)
+    try:
+        lst = overseas.nk_list(overseas.datetime(2026, 12, 13, tzinfo=overseas.JST))
+        assert '2026H1020108' in lst, lst
+        how = '一覧OK'
+    except Exception as e:
+        how = f'一覧は使えない({str(e)[:50]})→ 番号当てで見つかる'
+    return f'出馬表13頭・発走17:55・JRAオッズ13頭・ワイド払戻3組・{how}'
 
 
 check('海外の予備の取り元(netkeiba)', nk_backup)

@@ -570,19 +570,88 @@ def record_combos(r, rid, now):
 AMERICAS = ('アメリカ', 'カナダ', 'ブラジル', 'アルゼンチン', 'チリ', 'ペルー', 'ウルグアイ')
 ASIA_OCEANIA = ('香港', 'シンガポール', '韓国', '中国', 'マカオ', 'オーストラリア', 'ニュージーランド', '日本')
 _nk_list = {}
+_nk_db = {'why': ''}  # db.netkeiba の一覧が使えない理由(空なら使えている)
+# netkeiba の海外の開催場所の記号と、JRAが馬券を売った月(2021〜2026年の発売94レースから。2026-12-16)
+# 番号は「年 + 記号 + その年の何回目の開催 + 01 + レース番号」(例 2026H1020108 = 2026年 シャティン 2回目 8R)
+NK_VENUES = {'P0': (2,), 'J0': (3, 4), 'GE': (4,), 'H1': (4, 12), 'F4': (5,), 'A0': (6, 7), 'AH': (8,), 'C4': (8,),
+             'B1': (9,), 'C8': (9, 10), 'FD': (9,), 'G5': (10,), 'F5': (10, 11), 'F3': (11,), 'FP': (11,), 'G4': (11,)}
+NK_RACE_ORDER = (5, 7, 9, 4, 8, 12, 6, 10, 11, 3, 2, 1)  # JRAが売ったレースに多い順
+NK_COUNTRY = {'P0': 'サウジアラビア', 'J0': 'アラブ首長国連邦', 'GE': 'オーストラリア', 'H1': '香港', 'F4': 'アメリカ', 'A0': 'イギリス',
+              'AH': 'イギリス', 'C4': 'フランス', 'B1': 'アイルランド', 'C8': 'フランス', 'FD': 'アメリカ', 'G5': 'オーストラリア',
+              'F5': 'アメリカ', 'F3': 'アメリカ', 'FP': 'アメリカ', 'G4': 'オーストラリア'}
 
 
 def nk_list(day):
     """db.netkeiba のその日のレース一覧から、海外レースの {番号: 名前}"""
     key = day.strftime('%Y%m%d')
     if key not in _nk_list:
-        page = nk_get(f'https://db.netkeiba.com/race/list/{key}/', enc='EUC-JP').text
+        r = nk_get(f'https://db.netkeiba.com/race/list/{key}/', enc='EUC-JP')
+        page = r.text
+        # 開催が無い日も「YYYY年MM月DD日のレース情報」の題名は出る。出なければページが読めていない(空で返すと気づけない)
+        if r.status_code != 200 or f'{day.year}年{day.month:02d}月{day.day:02d}日のレース情報' not in page:
+            t = re.search(r'<title>(.*?)</title>', page, re.S)
+            raise RuntimeError(f"db.netkeibaの一覧の形が違う(HTTP {r.status_code}・{len(r.content)}バイト・題名「{(t.group(1).strip() if t else '')[:40]}」)")
         out = {}
         for m in re.finditer(r'href="[^"]*/race/(\d{4}[A-Z0-9]{8})/"[^>]*>([^<]*)<', page):
             if not m.group(1)[4:6].isdigit():
                 out.setdefault(m.group(1), text(m.group(2)))
         _nk_list[key] = out
     return _nk_list[key]
+
+
+def nk_meeting(year, code, kai):
+    """race.netkeiba の出馬表を番号で当てる。見つかれば (当たった番号, その開催の海外レースの番号たち)、無ければ (None, [])"""
+    for rr in NK_RACE_ORDER:
+        rid = f'{year}{code}{kai:02d}01{rr:02d}'
+        t = nk_get(f'https://race.netkeiba.com/race/shutuba.html?race_id={rid}', enc='EUC-JP').text
+        m = re.search(r'<title>(.*?)</title>', t, re.S)
+        if m and m.group(1).split('|')[0].strip():  # 無い番号は題名が空
+            return rid, sorted(set(re.findall(rf'race_id=({year}{code}{kai:02d}\d{{4}})', t)) | {rid})
+    return None, []
+
+
+def nk_probe(now, state):
+    """db.netkeiba の一覧が使えない時に、過去にJRAが売った開催場所(その月のもの)を番号で当てて、
+    終わっていない開催の海外レースの番号を返す。1日1回(結果は state に残す)"""
+    today = now.strftime('%Y-%m-%d')
+    pr = state.setdefault('nk_probe', {})
+    if pr.get('on') == today:
+        return pr.get('found', [])
+    used = state.setdefault('nk_kai', {})  # {'2026H1': 2} = その年の2回目までは終わった開催
+    found, tried = [], []
+    for day in (now, now + timedelta(days=7)):
+        for code, months in NK_VENUES.items():
+            key = f'{day.year}{code}'
+            if day.month not in months or key in tried:
+                continue
+            tried.append(key)
+            try:
+                for kai in range(used.get(key, 0) + 1, used.get(key, 0) + 4):
+                    hit, ids = nk_meeting(day.year, code, kai)
+                    if not hit:
+                        break
+                    card = nk_card(hit)
+                    if card['date'] < (now - timedelta(days=3)).strftime('%Y-%m-%d'):
+                        used[key] = kai  # 終わった開催 → 次の回を見る
+                        continue
+                    found += ids
+                    break
+            except Exception as e:
+                print(f'  番号当て {key} 中断: {e}')
+    state['nk_probe'] = {'on': today, 'tried': tried, 'found': sorted(set(found))}
+    print(f"  番号当て: {'・'.join(tried) or 'この時期の開催場所なし'} → {len(found)}レース")
+    return state['nk_probe']['found']
+
+
+def nk_day(day, state, now=None):
+    """その日の海外レースの {番号: 名前}。db.netkeiba の一覧 → 使えなければ番号当て(名前は空・日付はあとで出馬表で確かめる)"""
+    try:
+        out = nk_list(day)
+        _nk_db['why'] = ''
+        return out
+    except Exception as e:
+        _nk_db['why'] = str(e)[:160]
+    return {rid: '' for rid in nk_probe(now or datetime.now(JST), state)}
 
 
 def _cells(tr):
@@ -677,7 +746,7 @@ def nk_find(d, state):
     taken = set(ids.values())
     cands = []
     for k in (0, 1, -1):
-        cands += [(rid, nm) for rid, nm in nk_list(base + timedelta(days=k)).items() if rid not in taken]
+        cands += [(rid, nm) for rid, nm in nk_day(base + timedelta(days=k), state).items() if rid not in taken and rid not in dict(cands)]
     words = set(re.sub(r'[^ァ-ヶー一-龥]', '', want))
     for rid, nm in sorted(cands, key=lambda x: -len(words & set(x[1])))[:8]:
         try:
@@ -706,29 +775,28 @@ def nk_decided(now, state):
         except Exception as e:
             print(f"  {d['slug']} netkeibaで照合できず: {e}")
     have = set(state.get('nk_ids', {}).values())
+    lst = {}
     for k in range(0, 4):
-        try:
-            lst = nk_list(today + timedelta(days=k))
-        except Exception as e:
-            print(f'  netkeibaのレース一覧 読めず: {e}')
+        lst.update(nk_day(today + timedelta(days=k), state, now))
+    if _nk_db['why']:
+        print(f"  netkeibaの一覧が使えない → 番号当てで探した: {_nk_db['why']}")
+    for rid in lst:
+        if rid in have:
             continue
-        for rid in lst:
-            if rid in have:
+        try:
+            if not nk_win_odds(rid)[0]:  # JRAのオッズが無い=JRAは売っていない(まだ発売前のこともある)
                 continue
-            try:
-                if not nk_win_odds(rid)[0]:  # JRAのオッズが無い=JRAは売っていない(まだ発売前のこともある)
-                    continue
-                card = nk_card(rid)
-            except Exception as e:
-                print(f'  netkeiba {rid} 読めず: {e}')
-                continue
-            slug = card['date'] + '_' + race_norm(card['name'])
-            if any(x['slug'] == slug for x in out):
-                continue
-            out.append({'date': card['date'], 'race': card['name'], 'country': '', 'track': card['track'], 'distance': '',
-                        'winner': '', 'link': '', 'news': '', 'slug': slug, 'from': 'netkeiba'})
-            state.setdefault('nk_ids', {})[slug] = rid
-            have.add(rid)
+            card = nk_card(rid, NK_COUNTRY.get(rid[4:6], ''))
+        except Exception as e:
+            print(f'  netkeiba {rid} 読めず: {e}')
+            continue
+        slug = card['date'] + '_' + race_norm(card['name'])
+        if any(x['slug'] == slug for x in out):
+            continue
+        out.append({'date': card['date'], 'race': card['name'], 'country': NK_COUNTRY.get(rid[4:6], ''), 'track': card['track'], 'distance': '',
+                    'winner': '', 'link': '', 'news': '', 'slug': slug, 'from': 'netkeiba'})
+        state.setdefault('nk_ids', {})[slug] = rid
+        have.add(rid)
     return out
 
 
@@ -1480,6 +1548,18 @@ def daily(now, state, dry):
         state.pop('jra_down_told', None)
         discord('✅ 海外発売の見張り: JRA公式がまた読めるようになりました(いつもの取り元に戻しました)', dry)
     today = now.strftime('%Y-%m-%d')
+    blind = not jra_ok() and _nk_db['why']
+    if blind and state.get('blind_told', '') < (now - timedelta(days=7)).strftime('%Y-%m-%d %H:%M'):
+        discord('🛠 **海外発売の見張り: 新しい発売の探し方を予備に切り替えました**\n'
+                f"JRA公式も、netkeibaのレース一覧も読めません({_nk_db['why'][:60]})。"
+                f'過去にJRAが馬券を売った開催場所{len(NK_VENUES)}か所(サウジ・ドバイ・香港・凱旋門賞・BC・メルボルンなど)を、'
+                'その時期だけ番号で確かめて探しています。初めての開催場所のレースは見落とすことがあります。', dry)
+        state['blind_told'] = now.strftime('%Y-%m-%d %H:%M')
+    elif not blind:
+        state.pop('blind_told', None)
+    save(OUT / 'health.json', {'checked_at': now.strftime('%Y-%m-%d %H:%M'), 'jra': 'OK' if jra_ok() else _jra['why'],
+                               'netkeiba_list': ('未確認(JRA公式が読めるので使わない)' if jra_ok() else (_nk_db['why'] or 'OK')),
+                               'probe': state.get('nk_probe', {}), 'decided': len(decs)})
     upcoming = [d for d in decs if d['date'] >= (now - timedelta(days=2)).strftime('%Y-%m-%d')]
     for x in des:
         x['sale'] = any(d['date'] == x['date'] and race_norm(d['race']) == race_norm(x['name']) for d in decs)
