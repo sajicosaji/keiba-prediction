@@ -85,14 +85,36 @@ check('海外の見張り', lambda: run(['src/overseas.py', 'daily', '--dry'], [
 
 
 def wide_pay():
-    # ワイドの答え合わせは JRA 公式の結果ページの払戻を読む(2026-11-03)。形が変わると答え合わせが止まるので、決まったレースで確かめる
+    # ワイドの答え合わせは JRA 公式の結果ページの払戻を読む(2026-11-03)。形が変わると答え合わせが止まるので、決まったレースで確かめる。
+    # 2026-12-15 JRA公式が「bot」を名乗る読み取りを断っている間は、予備(netkeiba)で答え合わせするので、ここでは JRA の可否だけ書く
     import overseas
     p = overseas.wide_payouts('/keiba/overseas/race/2026melbourne/')
+    if not overseas.jra_ok():
+        return f"JRA公式は読めない({overseas._jra['why']})→ 予備のnetkeibaで答え合わせ"
     assert p.get((11, 20)) == 1350 and len(p) == 3, p
     return ''
 
 
 check('海外のワイドの払戻(結果ページ)', wide_pay)
+
+
+def nk_backup():
+    # 2026-12-15 JRA公式が読めない時の予備(netkeiba)。12/13 香港カップ(2026H1020108)の出馬表・JRAオッズ・結果が、決まった値で読めるか。
+    # ここが壊れると、JRA公式に断られている間は海外が全部止まる(12/9〜12/15 の事故)
+    import overseas
+    c = overseas.nk_card('2026H1020108', '香港')
+    assert c['name'].startswith('香港カップ') and c['post'] == '2026-12-13 17:55' and len(c['entries']) == 13, (c['name'], c['post'], len(c['entries']))
+    assert sum(e['jpn'] for e in c['entries']) == 3, [e['trainer'] for e in c['entries']]
+    o, _ = overseas.nk_win_odds('2026H1020108')
+    assert len(o) == 13, o
+    res = overseas.nk_result('2026H1020108')
+    assert res['win_num'] == 11 and res['wide'].get((1, 11)) == 3930 and len(res['wide']) == 3, res
+    lst = overseas.nk_list(overseas.datetime(2026, 12, 13, tzinfo=overseas.JST))
+    assert '2026H1020108' in lst, lst
+    return '出馬表13頭・発走17:55・JRAオッズ13頭・ワイド払戻3組'
+
+
+check('海外の予備の取り元(netkeiba)', nk_backup)
 
 
 def ledger_page():
@@ -120,10 +142,13 @@ def hk_live():
     o, at = overseas.hk_odds(1, ('WIN', 'QPL'))
     q = o.get('QPL') or {}
     assert all(len(c) == 2 for c in q), list(q)[:3]
+    # 2026-12-15 HKJC は「今の開催」しか返さないので、開催日(売り場の番号の中)が読めないと別の開催を使いかねない
+    if q and not at.get('_meeting'):
+        raise RuntimeError('HKJCの開催日が読めない(売り場の番号の形が変わった)')
     assert all(len(c) == 1 for c in o.get('WIN') or {}), list(o.get('WIN'))[:3]
     if q and not overseas.hk_hm(at.get('QPL')):
         raise RuntimeError(f"HKJCの更新時刻が読めない: {at.get('QPL')}")
-    return f"香港1R ワイド{len(q)}組" if q else '開催前(オッズなし)'
+    return f"香港1R ワイド{len(q)}組(開催日 {at.get('_meeting')})" if q else '開催前(オッズなし)'
 
 
 check('香港のオッズ(HKJC)', hk_live)

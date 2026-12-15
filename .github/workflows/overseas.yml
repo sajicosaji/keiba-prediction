@@ -48,3 +48,12 @@ jobs:
         if: always()
         run: |
           bash tools/push_logs.sh "log: overseas" data/overseas
+      # 2026-12-15 12/9〜12/15 は毎回失敗していたのに何も届かなかった。Python が自分で知らせる前に落ちた時(準備の失敗など)はここで知らせる
+      - name: Tell Discord when it failed
+        if: failure()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -f "$RUNNER_TEMP/overseas_alerted" ] || [ -z "$DISCORD_WEBHOOK_URL" ]; then exit 0; fi
+          python -c "import json,os,urllib.request; urllib.request.urlopen(urllib.request.Request(os.environ['DISCORD_WEBHOOK_URL'], data=json.dumps({'content': '🛠 **海外発売の見張り(GitHub Actions)が失敗しました**(準備の段階)。直るまで、Discordの最終版が来ないレースは見送ってください。 ' + os.environ['RUN_URL']}).encode(), headers={'Content-Type': 'application/json', 'User-Agent': 'keiba-bot'}))"

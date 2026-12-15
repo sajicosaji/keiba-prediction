@@ -66,25 +66,46 @@ _last = [0.0]
 
 
 # ---------------------------------------------------------------- 取得
+# 2026-12-15 JRA公式(www.jra.go.jp / jra.jp)が 12/9 ごろから「bot」を名乗る読み取りを 403 で断るようになり、
+# 日程の読み取りで落ちて 12/13 の香港国際競走で何も届かなかった。名乗りは偽らない(robots.txt は全許可だが、断られた所へ
+# 名前を変えて入り直すことはしない)。JRA公式が読めない時は netkeiba・HKJC・PMU で続ける(下の「予備の取り元」)。
+# 一度 403 になったら30分は JRA公式へ行かず、すぐ予備へ回す(1回ごとに待たない)
+_jra = {'down_at': 0.0, 'why': ''}
+JRA_RETRY = 1800
+
+
+def jra_ok():
+    return time.time() - _jra['down_at'] > JRA_RETRY
+
+
+def _jra_res(r):
+    if r.status_code in (403, 429, 503):
+        _jra['down_at'], _jra['why'] = time.time(), f'HTTP {r.status_code}'
+    r.raise_for_status()
+    return r.content.decode('cp932', errors='replace')
+
+
 def get(path):
+    if not jra_ok():
+        raise requests.HTTPError(f"JRA公式は読めない状態({_jra['why']})")
     gap = time.time() - _last[0]
     if gap < WAIT:
         time.sleep(WAIT - gap)
     r = requests.get(path if path.startswith('http') else BASE + path, headers=UA, timeout=25)
     _last[0] = time.time()
-    r.raise_for_status()
-    return r.content.decode('cp932', errors='replace')
+    return _jra_res(r)
 
 
 def post(url, cname):
     """JRA公式データベース(JRADB)は cname を POST して読む。間隔は get と同じ"""
+    if not jra_ok():
+        raise requests.HTTPError(f"JRA公式は読めない状態({_jra['why']})")
     gap = time.time() - _last[0]
     if gap < WAIT:
         time.sleep(WAIT - gap)
     r = requests.post(url, data={'cname': cname}, headers=UA, timeout=25)
     _last[0] = time.time()
-    r.raise_for_status()
-    return r.content.decode('cp932', errors='replace')
+    return _jra_res(r)
 
 
 def text(s):
@@ -229,7 +250,8 @@ def get_opt(path):
     try:
         return get(path)
     except requests.RequestException as e:
-        print(f'  {path} 読めず: {e}')
+        if jra_ok():  # JRA公式に断られている間は、毎回は書かない
+            print(f'  {path} 読めず: {e}')
         return ''
 
 
@@ -541,6 +563,216 @@ def record_combos(r, rid, now):
     return sum(len(out[t]) for t in NK_TYPES)
 
 
+# ---------------------------------------------------------------- 予備の取り元: netkeiba(2026-12-15)
+# JRA公式が読めない時の代わり。netkeiba の海外レースのページは、JRAが発売するレースの
+#   出馬表(馬番・馬名・厩舎=「海外 ○○」なら外国馬・日本時間の発走時刻)/ JRAのオッズ(api) / 結果(着順・確定単勝・全券種の払戻)
+# を載せている。2026-12-13 香港カップ(2026H1020108)で、出走13頭・発走17:55(PMUの実際の発走と一致)・ワイドの払戻を確かめた。
+AMERICAS = ('アメリカ', 'カナダ', 'ブラジル', 'アルゼンチン', 'チリ', 'ペルー', 'ウルグアイ')
+ASIA_OCEANIA = ('香港', 'シンガポール', '韓国', '中国', 'マカオ', 'オーストラリア', 'ニュージーランド', '日本')
+_nk_list = {}
+
+
+def nk_list(day):
+    """db.netkeiba のその日のレース一覧から、海外レースの {番号: 名前}"""
+    key = day.strftime('%Y%m%d')
+    if key not in _nk_list:
+        page = nk_get(f'https://db.netkeiba.com/race/list/{key}/', enc='EUC-JP').text
+        out = {}
+        for m in re.finditer(r'href="[^"]*/race/(\d{4}[A-Z0-9]{8})/"[^>]*>([^<]*)<', page):
+            if not m.group(1)[4:6].isdigit():
+                out.setdefault(m.group(1), text(m.group(2)))
+        _nk_list[key] = out
+    return _nk_list[key]
+
+
+def _cells(tr):
+    return [td.get_text(' ', strip=True) for td in tr.select('td')]
+
+
+def nk_card(rid, country=''):
+    """netkeiba の出馬表。{'name', 'date'(現地の日付), 'track', 'race_no', 'post'(日本時間), 'entries', 'scratched'}"""
+    from bs4 import BeautifulSoup
+    t = nk_get(f'https://race.netkeiba.com/race/shutuba.html?race_id={rid}', enc='EUC-JP').text
+    s = BeautifulSoup(t, 'html.parser')
+    title = s.title.get_text() if s.title else ''
+    tm = re.match(r'\s*(.*?)\s*出馬表\s*\|\s*(\d{4})年(\d{1,2})月(\d{1,2})日\s*(\S*?)(\d{1,2})R', title)
+    if not tm:
+        raise ValueError(f'netkeibaの出馬表の題名が読めない: {title[:60]}')
+    date = datetime(int(tm.group(2)), int(tm.group(3)), int(tm.group(4)), tzinfo=JST)
+    out = {'name': tm.group(1), 'date': date.strftime('%Y-%m-%d'), 'track': tm.group(5), 'race_no': int(tm.group(6)),
+           'post': '', 'entries': [], 'scratched': []}
+    rd = s.select_one('.RaceData01')
+    pm = re.search(r'(\d{1,2}):(\d{2})\s*発走', rd.get_text(' ', strip=True) if rd else '')
+    if pm:
+        # 時刻は日本時間、日付は現地の日付。アメリカ大陸は必ず翌日、ヨーロッパ・中東などは日本時間の昼前なら翌日
+        h = int(pm.group(1))
+        nxt = any(c in (country or '') for c in AMERICAS) or (h < 12 and not any(c in (country or '') for c in ASIA_OCEANIA))
+        out['post'] = (date + timedelta(days=1 if nxt else 0)).strftime('%Y-%m-%d') + f' {h:02d}:{pm.group(2)}'
+    tb = s.select_one('table.Shutuba_Table') or s.select_one('table.RaceTable01')
+    heads = [re.sub(r'\s', '', th.get_text(' ', strip=True)) for th in (tb.select('tr')[0].select('th') if tb else [])]
+    for tr in (tb.select('tr')[1:] if tb else []):
+        c = dict(zip(heads, _cells(tr)))
+        name = c.get('馬名', '')
+        if not name:
+            continue
+        if not str(c.get('馬番', '')).strip().isdigit():
+            out['scratched'].append(name)  # 馬番の代わりに「取消」「除外」
+            continue
+        trainer = c.get('厩舎', '')
+        out['entries'].append({'num': int(c['馬番']), 'name': name, 'jra_odds': None, 'trainer_country': '海外' if trainer.startswith('海外') else 'JPN',
+                               'jpn': bool(trainer) and not trainer.startswith('海外'), 'trainer': trainer})
+    if not out['entries']:
+        raise ValueError('netkeibaの出馬表に馬がいない')
+    return out
+
+
+def nk_win_odds(rid):
+    """JRAの単勝オッズ(netkeiba の api)。{馬番: 倍率}, 'HH:MM'。発売前は {}"""
+    d = (nk_get(NK_API, {'race_id': rid, 'type': '1', 'action': 'update'}).json() or {}).get('data') or {}
+    odds = (d.get('odds') or {}).get('1') or {} if isinstance(d, dict) else {}
+    out = {}
+    for k, v in odds.items():
+        o = num(v[0] if isinstance(v, list) else v)
+        if o and o >= 1:
+            out[int(k)] = o
+    when = str(d.get('official_datetime') or '') if isinstance(d, dict) else ''
+    return out, (when[11:16] if len(when) >= 16 else '')
+
+
+def nk_result(rid):
+    """netkeiba の結果。{'winner', 'final': {馬番: 確定単勝}, 'ran': 走った馬番, 'wide': {(若番, 大番): 100円あたりの円}}。まだなら {}"""
+    from bs4 import BeautifulSoup
+    s = BeautifulSoup(nk_get(f'https://race.netkeiba.com/race/result.html?race_id={rid}', enc='EUC-JP').text, 'html.parser')
+    tb = s.select_one('table.RaceTable01')
+    if not tb:
+        return {}
+    heads = [re.sub(r'\s', '', th.get_text(strip=True)) for th in tb.select('th')]
+    out = {'winner': '', 'win_num': None, 'final': {}, 'ran': set(), 'wide': {}}
+    for tr in tb.select('tr')[1:]:
+        c = dict(zip(heads, _cells(tr)))
+        if not str(c.get('馬番', '')).isdigit():
+            continue
+        n = int(c['馬番'])
+        if str(c.get('着順', '')).isdigit():
+            out['ran'].add(n)
+            out['final'][n] = num(c.get('単勝オッズ'))
+            if c['着順'] == '1':
+                out['winner'], out['win_num'] = c.get('馬名', ''), n
+    for tr in s.select('table.Payout_Detail_Table tr'):
+        cells = [x.get_text(' ', strip=True) for x in tr.select('th,td')]
+        if len(cells) >= 3 and cells[0] == 'ワイド':
+            ns = [int(x) for x in re.findall(r'\d+', cells[1])]
+            ys = [int(x.replace(',', '')) for x in re.findall(r'([\d,]+)円', cells[2])]
+            out['wide'] = {tuple(sorted(ns[i * 2:i * 2 + 2])): y for i, y in enumerate(ys) if len(ns) >= i * 2 + 2}
+    return out if out['winner'] else {}
+
+
+def nk_find(d, state):
+    """発売レース d の netkeiba の番号。前に見つけたもの → その日(±1日)の海外レースの出馬表の名前で照合"""
+    ids = state.setdefault('nk_ids', {})
+    if ids.get(d['slug']):
+        return ids[d['slug']]
+    base = datetime.strptime(d['date'], '%Y-%m-%d').replace(tzinfo=JST)
+    want = race_norm(d['race'])
+    taken = set(ids.values())
+    cands = []
+    for k in (0, 1, -1):
+        cands += [(rid, nm) for rid, nm in nk_list(base + timedelta(days=k)).items() if rid not in taken]
+    words = set(re.sub(r'[^ァ-ヶー一-龥]', '', want))
+    for rid, nm in sorted(cands, key=lambda x: -len(words & set(x[1])))[:8]:
+        try:
+            card = nk_card(rid, d.get('country', ''))
+        except Exception as e:
+            print(f'  netkeiba {rid} は照合できず(出馬表なし): {e}')
+            continue
+        if race_norm(card['name']) == want:
+            ids[d['slug']] = rid
+            return rid
+    return None
+
+
+def nk_decided(now, state):
+    """JRA公式が読めない時の発売レース一覧。前回の一覧(schedule.json)＋ netkeiba で JRAのオッズが出ている海外レース(きょう〜3日後)。
+    前回の一覧に無いレースは、出馬表の名前で新しく足す(同じレースを二重にしないよう、番号で照らし合わせる)"""
+    out = [dict(d) for d in load(OUT / 'schedule.json', {}).get('decided', [])]
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    for d in out:
+        if d['date'] < (now - timedelta(days=3)).strftime('%Y-%m-%d'):
+            continue
+        try:
+            rid = nk_find(d, state)
+            if rid and not d.get('winner') and d['date'] <= now.strftime('%Y-%m-%d'):
+                d['winner'] = nk_result(rid).get('winner', '')
+        except Exception as e:
+            print(f"  {d['slug']} netkeibaで照合できず: {e}")
+    have = set(state.get('nk_ids', {}).values())
+    for k in range(0, 4):
+        try:
+            lst = nk_list(today + timedelta(days=k))
+        except Exception as e:
+            print(f'  netkeibaのレース一覧 読めず: {e}')
+            continue
+        for rid in lst:
+            if rid in have:
+                continue
+            try:
+                if not nk_win_odds(rid)[0]:  # JRAのオッズが無い=JRAは売っていない(まだ発売前のこともある)
+                    continue
+                card = nk_card(rid)
+            except Exception as e:
+                print(f'  netkeiba {rid} 読めず: {e}')
+                continue
+            slug = card['date'] + '_' + race_norm(card['name'])
+            if any(x['slug'] == slug for x in out):
+                continue
+            out.append({'date': card['date'], 'race': card['name'], 'country': '', 'track': card['track'], 'distance': '',
+                        'winner': '', 'link': '', 'news': '', 'slug': slug, 'from': 'netkeiba'})
+            state.setdefault('nk_ids', {})[slug] = rid
+            have.add(rid)
+    return out
+
+
+def nk_fill(r, d, now, state):
+    """JRA公式から出走馬・オッズが取れなかった時に、netkeiba の出馬表とJRAのオッズで埋める。埋められたら True"""
+    rid = nk_find(d, state)
+    if not rid:
+        return False
+    card = nk_card(rid, d.get('country', ''))
+    odds, when = nk_win_odds(rid)
+    for e in card['entries']:
+        e['jra_odds'] = odds.get(e['num'])
+    r['entries'], r['scratched'] = card['entries'], card['scratched']
+    if card['post']:
+        r['post'] = card['post']
+    r['track'] = r.get('track') or card['track']
+    r['entries_from'] = 'netkeibaの出馬表(JRA公式が読めないため)'
+    if odds:
+        r['jra_time'] = now.strftime('%Y-%m-%d ') + (when or now.strftime('%H:%M'))
+        r['jra_source'] = 'JRAのオッズ(netkeiba経由' + (f'・{when}現在' if when else '') + ')'
+    r['nk_id'] = rid
+    return True
+
+
+def hk_ref(r, state):
+    """香港のレースは、現地のオッズを香港ジョッキークラブの単勝から(PMUと同じ形 {馬番: {'odds', 'out', 'en', 'pos'}})。
+    HKJC は「今の開催」しか返さないので、頭数と馬番がそろう時だけ使う"""
+    rid = state.get('nk_ids', {}).get(r.get('slug', '')) or r.get('nk_id')
+    if r.get('country') != '香港' or not rid:
+        return {}
+    o, at = hk_odds(int(rid[-2:]), ('WIN',))
+    if not hk_same_meeting(r, at):
+        print(f"  HKJCの今の開催は {at.get('_meeting')} で、このレース({r.get('date')})と違う → 使わない")
+        return {}
+    win = {c[0]: v for c, v in (o.get('WIN') or {}).items()}
+    nums = {e['num'] for e in r['entries']}
+    if not win or not nums or set(win) - nums or len(nums - set(win)) > 1:
+        return {}
+    r['pmu_race'] = f"香港ジョッキークラブ {int(rid[-2:])}R"
+    r['local_name'] = '香港ジョッキークラブ(HKJC)の実オッズ'
+    r['local_at'] = hk_hm(at.get('WIN'))
+    return {n: {'odds': v, 'out': False, 'en': '', 'pos': None, 'pays': ''} for n, v in win.items()}
+
+
 # ---------------------------------------------------------------- 香港の歪みワイド(2026-11-30)
 # ユーザー「香港のレースに向けてブラッシュアップ。オッズのゆがみを見つけるロジック」。
 # 香港ジョッキークラブ(HKJC)は JRA と同じ形の券種を、ずっと大きな売上で売っている(ワイド=QPL・馬連=QIN・3連複=TRI)。
@@ -621,7 +853,17 @@ def hk_odds(race_no, types=('WIN', 'QPL', 'QIN', 'TRI')):
                     d[tuple(sorted(c)) if p['oddsType'] != 'WIN' else c] = v
             out[p['oddsType']] = d
             at[p['oddsType']] = p.get('lastUpdateTime') or ''
+            # 2026-12-15 HKJC は日付を指定しても「今の開催」を返す。開催日は売り場の番号(MTG_20261216_0001WIN8)に入っているので、
+            # 呼ぶ側はこれがレースの日と同じか必ず確かめる(違う開催のオッズを使わない)
+            m = re.match(r'MTG_(\d{4})(\d{2})(\d{2})_', p.get('id') or '')
+            if m:
+                at['_meeting'] = f'{m.group(1)}-{m.group(2)}-{m.group(3)}'
     return out, at
+
+
+def hk_same_meeting(r, at):
+    """HKJC のオッズがこのレースの開催日のものか(香港の日付=レースの日付)"""
+    return bool(at.get('_meeting')) and at['_meeting'] == r.get('date')
 
 
 def dist_calc(entries, hk, jra):
@@ -652,6 +894,9 @@ def distortion(r, state, now):
         return r['dist']
     rn = int(rid[-2:])  # 香港の netkeiba の番号の末尾2桁=現地のレース番号(過去51レースで確認)
     hk, at = hk_odds(rn)
+    if not hk_same_meeting(r, at):  # 2026-12-15 開催日で確かめる(頭数だけだと別の開催を通してしまう)
+        r['dist'] = {'ok': False, 'why': f"HKJCの今の開催({at.get('_meeting') or '不明'})がこのレースの日と違う"}
+        return r['dist']
     # 同じレースか確かめる: HKJC の単勝と JRA の参考(現地)オッズ・頭数が合うか(違う開催日・違うレースを読むと全部ずれる)
     ref = {e['num']: e['ref_odds'] for e in r['entries'] if e.get('ref_odds')}
     win = hk.get('WIN') or {}
@@ -696,7 +941,8 @@ def evaluate(r, pmu=None):
     ml = bool(re.search(r'モーニングライン|Morning ?Line', r.get('ref_source', ''), re.I))
     if len(pmu_odds) >= 2:
         ref, is_tote = pmu_odds, True
-        r['local'] = {'source': 'PMU(仏公営)の実オッズ ' + r.get('pmu_race', ''), 'time': datetime.now(JST).strftime('%Y-%m-%d %H:%M'), 'ok': True}
+        r['local'] = {'source': r.get('local_name', 'PMU(仏公営)の実オッズ') + ' ' + r.get('pmu_race', ''),
+                      'time': datetime.now(JST).strftime('%Y-%m-%d %H:%M'), 'ok': True}
     elif r['ref'] and not ml:
         ref = {k: v['odds'] for k, v in r['ref'].items() if not live or k in live}
         is_tote = bool(re.search(r'PMU|HKJC|香港ジョッキークラブ|トート|パリミュチュエル|Tote', r.get('ref_source', '')))
@@ -838,23 +1084,29 @@ def table(r, only=None, limit=8):
 
 
 def snapshot(d, now, state):
-    """発売レース1つを読んで記録し、状態を返す"""
-    link = find_race_page(d, state)
-    if link:
+    """発売レース1つを読んで記録し、状態を返す。
+    取り元は JRA公式 → (読めない・出走馬が無い時)netkeiba。現地のオッズは 香港ならHKJC → PMU → JRAの海外参考オッズ"""
+    old = load(OUT / 'races' / f"{d['slug']}.json", {})
+    link = ''
+    if jra_ok():
+        link = find_race_page(d, state)
+    empty = {'link': '', 'sale_start': '', 'post': '', 'entries': [], 'scratched': [], 'ref': {}, 'ref_time': '', 'ref_source': '', 'jra_time': ''}
+    if link and jra_ok():
         r = race_page(link, now)
-    else:  # レースのページがまだ無い(発売決定直後)。発走時刻はお知らせから
-        r = {'link': '', 'sale_start': '', 'post': news_posts(d['news']).get(race_norm(d['race']), '') if d.get('news') else '',
-             'entries': [], 'scratched': [], 'ref': {}, 'ref_time': '', 'ref_source': '', 'jra_time': ''}
+    else:  # レースのページがまだ無い(発売決定直後)か、JRA公式が読めない。発走時刻はお知らせか前回の記録から
+        r = dict(empty)
+        r['post'] = (news_posts(d['news']).get(race_norm(d['race']), '') if d.get('news') and jra_ok() else '') or old.get('post', '')
     r.update({k: d.get(k, '') for k in ('date', 'race', 'country', 'track', 'distance', 'winner', 'slug', 'news')})
-    r['link'] = link
+    r['link'] = link or old.get('link', '')
     en = [x.get('en', '') for x in load(OUT / 'schedule.json', {}).get('designated', [])
           if x.get('date') == d.get('date') and race_norm(x.get('name', '')) == race_norm(d.get('race', ''))]
     r['en_race'] = en[0] if en else ''
-    try:
-        jra, jra_when = jradb_odds(r, now)
-    except Exception as e:
-        print(f"{d['slug']} JRA公式オッズ失敗: {e}")
-        jra, jra_when = {}, ''
+    jra, jra_when = {}, ''
+    if jra_ok():
+        try:
+            jra, jra_when = jradb_odds(r, now)
+        except Exception as e:
+            print(f"{d['slug']} JRA公式オッズ失敗: {e}")
     if jra:
         if not r['entries']:
             r['entries'] = [{'num': n, 'name': v['name'], 'jra_odds': None, 'trainer_country': '', 'jpn': False}
@@ -872,10 +1124,22 @@ def snapshot(d, now, state):
         r['entries'] = [e for e in r['entries'] if not (e['num'] in jra and jra[e['num']]['odds'] is None)]
         r['jra_time'] = now.strftime('%Y-%m-%d ') + (jra_when if ':' in jra_when else now.strftime('%H:%M'))
         r['jra_source'] = 'JRA公式オッズ' + (f'({jra_when}現在)' if ':' in jra_when else '')
+    # 2026-12-15 JRA公式が読めない・出走馬が取れない時は netkeiba で埋める
+    if not r['entries'] or (not jra_ok() and not any(e.get('jra_odds') for e in r['entries'])):
+        try:
+            if nk_fill(r, d, now, state):
+                print(f"{d['slug']} netkeibaで出走{len(r['entries'])}頭・JRAオッズ{sum(1 for e in r['entries'] if e['jra_odds'])}頭")
+        except Exception as e:
+            print(f"{d['slug']} netkeibaの取得失敗: {e}")
     pmu = {}
     if r['post']:
         post = datetime.strptime(r['post'], '%Y-%m-%d %H:%M').replace(tzinfo=JST)
-        if post - timedelta(hours=36) <= now <= post + timedelta(days=3):  # PMUの出走表は前日ごろに出る
+        if r.get('country') == '香港' and post - timedelta(hours=10) <= now <= post + timedelta(minutes=10):
+            try:  # 香港は売上の大きい現地(HKJC)の単勝を使う。HKJCは今の開催だけ返すので当日だけ
+                pmu = hk_ref(r, state)
+            except Exception as e:
+                print(f"{d['slug']} HKJCの単勝 読めず: {e}")
+        if not pmu and post - timedelta(hours=36) <= now <= post + timedelta(days=3):  # PMUの出走表は前日ごろに出る
             try:
                 pmu = pmu_lookup(r)
             except Exception as e:
@@ -887,7 +1151,7 @@ def snapshot(d, now, state):
         r['entries_from'] = 'PMUの出走表(JRAの出馬表・参考オッズが無いため。日本馬は生産国で判定' + (f'。JRA所属馬: {"、".join(sorted(jp))}' if jp else '') + ')'
     evaluate(r, pmu)
     r['checked_at'] = now.strftime('%Y-%m-%d %H:%M')
-    old = load(OUT / 'races' / f"{d['slug']}.json", {})
+    r['source_note'] = '' if jra_ok() else 'JRA公式が読めないため netkeiba・現地のオッズで判定'
     if old.get('final'):
         r['final'] = old['final']
     r['stake_per_pick'] = int(load(OUT / 'config.json', {}).get('stake_per_pick', CONFIG['stake_per_pick']))
@@ -938,7 +1202,10 @@ def final_notice(r, now, dry):
         head = '👉 **今回は買わない**(現地の実際のオッズが取れず、判定できない)'
     else:
         head = '👉 **JRAのオッズが読めなかった**ので、下の目安で判断が必要です'
-    lines = [f"{lab + ' ' if lab else ''}🌏🎯 **海外発売 投票用 最終版**【{r['race']}】発走 {hm(r['post'])}(日本時間)", head,
+    lines = [f"{lab + ' ' if lab else ''}🌏🎯 **海外発売 投票用 最終版**【{r['race']}】発走 {hm(r['post'])}(日本時間)", head]
+    if r.get('source_note'):
+        lines.append(f"🛠 {r['source_note']}")
+    lines += [
              f"JRAオッズ {hm(r['jra_time'])} / 現地のオッズ: {r['local']['source']} {hm(r['local']['time'])}"]
     if wide:
         ents = {e['num']: e for e in r['entries']}
@@ -1028,6 +1295,27 @@ def bedtime_notice(rs, now, dry):
     discord('\n'.join(lines), dry)
 
 
+def race_result(d, state, now):
+    """答え合わせ用の結果(2026-12-15)。JRA公式 → 読めなければ netkeiba。
+    {'final': {馬番: 確定単勝}, 'ran': 走った馬番, 'wide': {(若番, 大番): 100円あたりの円}, 'win_num': 1着の馬番 or None}。まだなら {}"""
+    if jra_ok():
+        try:
+            link = find_race_page(d, state)
+            pays = wide_payouts(link) if link else {}
+            fin = race_page(link, now) if link else None
+            if fin and fin.get('entries') and pays:
+                final = {e['num']: e['jra_odds'] for e in fin['entries']}
+                win = [e['num'] for e in fin['entries'] if e['name'].replace(' ', '') == (d.get('winner') or '').replace(' ', '')]
+                return {'final': final, 'ran': {n for n, o in final.items() if o}, 'wide': pays, 'win_num': win[0] if win else None}
+        except Exception as e:
+            print(f"{d['slug']} JRA公式の結果 読めず → netkeibaで: {e}")
+    rid = nk_find(d, state)
+    res = nk_result(rid) if rid else {}
+    if not res or not res.get('wide'):
+        return {}
+    return {'final': res['final'], 'ran': res['ran'], 'wide': res['wide'], 'win_num': res.get('win_num')}
+
+
 def settle(decs, now, state, dry):
     """結果(優勝馬)が出たら、最終版の買い目を答え合わせ。払戻 = 金額×確定単勝オッズ"""
     bets = []
@@ -1042,22 +1330,21 @@ def settle(decs, now, state, dry):
         if not d or not d['winner']:
             continue
         try:
-            link = find_race_page(d, state)
-            if not link:
-                continue
-            fin = race_page(link, now)
+            rr = race_result(d, state, now)
         except Exception as e:
             print(f'{slug} 結果の取得失敗: {e}')
             continue
-        final = {e['num']: e['jra_odds'] for e in fin['entries']}
+        if not rr:
+            continue
+        final = rr['final']
         tot_s = tot_p = 0
         for b in [b for b in bets if b['slug'] == slug]:
             n = int(b['num'])
-            fo = final.get(n)
+            fo = final.get(n) if n in rr['ran'] else None
             s = int(b['stake'])
             if fo is None:
                 pay, res = s, '返還(取消)'
-            elif b['name'].replace(' ', '') == d['winner'].replace(' ', ''):
+            elif n == rr.get('win_num') or b['name'].replace(' ', '') == d['winner'].replace(' ', ''):
                 pay, res = int(round(s * fo)), '1着'
             else:
                 pay, res = 0, '外れ'
@@ -1081,16 +1368,15 @@ def settle(decs, now, state, dry):
         if b['slug'] in wdone or not d or not d['winner']:
             continue
         try:
-            link = find_race_page(d, state)
-            pays = wide_payouts(link) if link else {}
-            fin = race_page(link, now) if pays else None
+            rr = race_result(d, state, now)
         except Exception as e:
             print(f"{b['slug']} ワイドの結果の取得失敗: {e}")
             continue
+        pays = rr.get('wide') or {}
         if not pays:  # 結果ページの払戻がまだ出ていない
             continue
         nums = [int(n) for n in b['nums'].split('-')]
-        ran = {e['num'] for e in fin['entries'] if e.get('jra_odds')} if fin and fin.get('entries') else set(nums)
+        ran = rr.get('ran') or set(nums)
         y = int(b['yen_per_point'])
         pay = hits = 0
         for c in combinations(sorted(nums), 2):
@@ -1119,16 +1405,15 @@ def settle(decs, now, state, dry):
         if b['slug'] in ddone or not d or not d['winner']:
             continue
         try:
-            link = find_race_page(d, state)
-            pays = wide_payouts(link) if link else {}
-            fin = race_page(link, now) if pays else None
+            rr = race_result(d, state, now)
         except Exception as e:
             print(f"{b['slug']} 歪みワイドの結果の取得失敗: {e}")
             continue
+        pays = rr.get('wide') or {}
         if not pays:
             continue
         pairs = [tuple(sorted(int(n) for n in p.split('-'))) for p in b['pairs'].split()]
-        ran = {e['num'] for e in fin['entries'] if e.get('jra_odds')} if fin and fin.get('entries') else {n for p in pairs for n in p}
+        ran = rr.get('ran') or {n for p in pairs for n in p}
         y = int(b['yen_per_point'])
         pay = sum(y if not set(c) <= ran else pays.get(c, 0) * y // 100 for c in pairs)
         hit = [f'{a}-{c}' for a, c in pairs if (a, c) in pays and {a, c} <= ran]
@@ -1174,9 +1459,26 @@ def daily(now, state, dry):
     try:
         des = designated(now)
     except Exception as e:
-        print(f'指定競走一覧の取得失敗: {e}')
+        print(f'指定競走一覧はJRA公式から取れない(前回の一覧を使う): {e}')
         des = load(OUT / 'schedule.json', {}).get('designated', [])
-    decs = decided(now)
+    decs = None
+    if jra_ok():
+        try:
+            decs = decided(now)
+        except Exception as e:
+            print(f'JRA公式の発売一覧が取れない → netkeibaで続行: {e}')
+    if decs is None:  # 2026-12-15 JRA公式が読めない時は、前回の一覧＋netkeiba(ここで落ちて12/13の香港が丸ごと止まった)
+        decs = nk_decided(now, state)
+        since = state.get('jra_down_since') or now.strftime('%Y-%m-%d %H:%M')
+        state['jra_down_since'] = since
+        if state.get('jra_down_told', '') < (now - timedelta(days=7)).strftime('%Y-%m-%d %H:%M'):
+            discord(f"🛠 **海外発売の見張り: JRA公式が読めません**({_jra['why'] or '取得失敗'}・{since}から)\n"
+                    'netkeiba(出走馬・JRAのオッズ・結果)と現地のオッズ(香港ジョッキークラブ・PMU)で、最終版・答え合わせまで続けます。'
+                    '発売決定の知らせは、JRAのオッズが出た時点(前日〜当日)になります。', dry)
+            state['jra_down_told'] = now.strftime('%Y-%m-%d %H:%M')
+    elif state.pop('jra_down_since', None):
+        state.pop('jra_down_told', None)
+        discord('✅ 海外発売の見張り: JRA公式がまた読めるようになりました(いつもの取り元に戻しました)', dry)
     today = now.strftime('%Y-%m-%d')
     upcoming = [d for d in decs if d['date'] >= (now - timedelta(days=2)).strftime('%Y-%m-%d')]
     for x in des:
@@ -1256,6 +1558,12 @@ def watch(now, state, dry, budget_min=340):
         for d in decs:
             r = load(OUT / 'races' / f"{d['slug']}.json", {})
             if not r.get('post'):
+                # 2026-12-15 発走時刻が分からない発売レースは見張りから漏れる。前日〜当日なら黙らずに知らせる(1レース1回)
+                ns = state.setdefault('race_sent', {}).setdefault(d['slug'], {})
+                if now.strftime('%Y-%m-%d') <= d['date'] <= (now + timedelta(days=1)).strftime('%Y-%m-%d') and not ns.get('no_post'):
+                    discord(f"⚠ **{d['race']}**({d['date'][5:].replace('-', '/')})の発走時刻が JRA公式からも netkeiba からも読めず、"
+                            'このままだと最終版を送れません。直るまで、このレースはDiscordの知らせが無ければ見送ってください。', dry)
+                    ns['no_post'] = now.strftime('%Y-%m-%d %H:%M')
                 continue
             post = datetime.strptime(r['post'], '%Y-%m-%d %H:%M').replace(tzinfo=JST)
             if now - timedelta(minutes=5) < post <= now + timedelta(hours=30):
@@ -1278,15 +1586,27 @@ def watch(now, state, dry, budget_min=340):
             state['bedtime_on'] = now.strftime('%Y-%m-%d')
         active = [(p, d) for p, d in soon if p <= now + timedelta(hours=3)]
         for post, d in active:
-            try:
-                r = snapshot(d, now, state)
-            except Exception as e:
-                print(f"{d['slug']} 取得失敗: {e}")
-                continue
             mins = (post - now).total_seconds() / 60
             key = d['slug']
             sent = state.setdefault('race_sent', {}).setdefault(key, {})
             fn = int(load(OUT / 'config.json', {}).get('final_notice_min', CONFIG['final_notice_min']))
+            try:
+                r = snapshot(d, now, state)
+            except Exception as e:
+                print(f"{d['slug']} 取得失敗: {e}")
+                # 2026-12-15 最終版の時間に読めなければ、黙らずに知らせる(1レース1回)
+                if 3 < mins <= fn + 6 and not sent.get('final') and not sent.get('final_fail'):
+                    discord(f"⚠ **{d['race']} 最終版を作れません**(発走 {post:%H:%M}・あと{mins:.0f}分)\n"
+                            f"出走馬かオッズが読めませんでした({type(e).__name__}: {str(e)[:120]})。今回は見送ってください。", dry)
+                    sent['final_fail'] = now.strftime('%H:%M')
+                    noticed = True
+                continue
+            if 3 < mins <= fn + 6 and not sent.get('final') and not r['entries'] and not sent.get('final_fail'):
+                discord(f"⚠ **{d['race']} 最終版を作れません**(発走 {post:%H:%M}・あと{mins:.0f}分)\n"
+                        'JRA公式にもnetkeibaにも出走馬が見つかりませんでした。今回は見送ってください。', dry)
+                sent['final_fail'] = now.strftime('%H:%M')
+                noticed = True
+                continue
             # 香港の歪みワイド(2026-11-30): 発走40分前〜発走5分後は5分おき、最終版の直前は必ず計算する(記録は締切後の確定まで)
             if r.get('country') == '香港' and -5 < mins <= FINE_MIN:
                 da = state.setdefault('dist_at', {})
@@ -1404,13 +1724,40 @@ def main():
         print(json.dumps({k: v for k, v in r.items() if k not in ('entries', 'ref')}, ensure_ascii=False))
         print(table(r, limit=30))
         return
-    if a.mode == 'daily':
-        daily(now, state, a.dry)
+    try:
+        if a.mode == 'daily':
+            daily(now, state, a.dry)
+            if not a.dry:
+                save(OUT / 'state.json', state)
+                write_site(now)
+            return
+        watch(now, state, a.dry)
+    except Exception as e:
+        crashed(e, a, now, state)
+        raise
+
+
+def crashed(e, a, now, state):
+    """2026-12-15 落ちた時は黙らない。12/9〜12/15 は毎回落ちていたのに何も届かず、12/13 の香港を丸ごと逃した。
+    ・Discord に知らせる(3時間に1回まで)
+    ・見張り(watch)で、きょう・あすに発売レースがあれば、10分おいて次の見張りを起動する(連鎖を切らない)"""
+    import traceback
+    traceback.print_exc()
+    where = traceback.extract_tb(e.__traceback__)[-1]
+    if state.get('crash_told', '') < (now - timedelta(hours=3)).strftime('%Y-%m-%d %H:%M'):
+        discord(f"🛠 **海外発売の見張りが止まりました**({type(e).__name__}: {str(e)[:150]} / {Path(where.filename).name} {where.lineno}行)\n"
+                '近い発売レースがあれば、10分後に自動でやり直します。直るまでは、Discordの最終版が来ないレースは見送ってください。', a.dry)
+        state['crash_told'] = now.strftime('%Y-%m-%d %H:%M')
         if not a.dry:
             save(OUT / 'state.json', state)
-            write_site(now)
-        return
-    watch(now, state, a.dry)
+        if os.environ.get('RUNNER_TEMP'):  # Actions の「失敗の知らせ」と二重にしない印(手元では作らない)
+            Path(os.environ['RUNNER_TEMP'], 'overseas_alerted').write_text('1')
+    soon = [d for d in load(OUT / 'schedule.json', {}).get('decided', [])
+            if now.strftime('%Y-%m-%d') <= d['date'] <= (now + timedelta(days=1)).strftime('%Y-%m-%d')]
+    if a.mode == 'watch' and soon and not a.dry and os.environ.get('GITHUB_ACTIONS'):
+        print('発売レースが近いので、10分後に次の見張りを起動する')
+        time.sleep(600)
+        subprocess.run(['gh', 'workflow', 'run', 'overseas.yml', '-f', 'mode=watch'], check=False)
 
 
 if __name__ == '__main__':
