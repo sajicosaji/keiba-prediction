@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-16 00:27",
+ "checked_at": "2026-12-16 08:06",
  "designated": [
   {
    "date": "2026-12-13",
@@ -17,7 +17,7 @@
    "course": "芝・右 1,200 メートル",
    "country": "香港",
    "track": "シャティン",
-   "sale": true
+   "sale": false
   },
   {
    "date": "2026-12-13",
@@ -26,7 +26,7 @@
    "course": "芝・右 1,600 メートル",
    "country": "香港",
    "track": "シャティン",
-   "sale": true
+   "sale": false
   },
   {
    "date": "2026-12-13",
@@ -35,7 +35,7 @@
    "course": "芝・右 2,000 メートル",
    "country": "香港",
    "track": "シャティン",
-   "sale": true
+   "sale": false
   }
  ],
  "decided": []
