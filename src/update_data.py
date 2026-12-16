@@ -113,14 +113,33 @@ def warn_if_stale(added, why=''):
 
 _SRC = Path(__file__).parent
 
-def rebuild_stats():
+STATS_MARK = 'horse_stats 再構築: races.csv '  # update_log に残す印(何行の帳簿から作ったか)
+
+
+def stats_up_to_date(total):
+    """horse_stats.csv が今の races.csv(total 行)から作られたものか。
+    2026-12-16: GitHub のサーバーが db.netkeiba に断られる間は PC で取り込んだ races.csv だけを送る
+    (horse_stats は差分が8万行と大きい)。その時も GitHub 側で作り直せるように、行数で見る"""
+    if not LOG_FILE.exists():
+        return False
+    for line in reversed(LOG_FILE.read_text(encoding='utf-8').splitlines()):
+        if STATS_MARK in line:
+            return line.split(STATS_MARK, 1)[1].startswith(f'{total}行')
+    return False
+
+
+def rebuild_stats(total):
     """horse_stats.csv を再構築"""
     print('\n[自動] horse_stats.csv を再構築中...')
-    result = subprocess.run([sys.executable, str(_SRC / 'build_horse_stats.py')], capture_output=True, text=True)
+    # 子の出力は UTF-8。Windows で cp932 として読むと読み取り側が落ちるので文字コードを決めておく
+    result = subprocess.run([sys.executable, str(_SRC / 'build_horse_stats.py')], capture_output=True,
+                            text=True, encoding='utf-8', errors='replace',
+                            env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
     if result.returncode == 0:
         print('  完了')
+        write_log(f'{STATS_MARK}{total}行から')
     else:
-        print(f'  エラー: {result.stderr[:200]}')
+        print(f'  エラー: {result.stderr[-300:]}')
 
 
 def main():
@@ -169,8 +188,8 @@ def main():
     write_log(f'更新完了: {added}行追加, 合計{after}行, 対象年={years}' + (f'（{why}）' if why else ''))
     stale = warn_if_stale(added, why)
 
-    if added > 0 and not args.skip_stats:
-        rebuild_stats()
+    if (added > 0 or not stats_up_to_date(after)) and not args.skip_stats:
+        rebuild_stats(after)
         print('\n=== 更新完了 ===')
         print('次は 3_モデル訓練.bat でモデルを再訓練してください。')
     elif added == 0 and not stale:
