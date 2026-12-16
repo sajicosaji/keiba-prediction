@@ -8,6 +8,9 @@ HEADERS = {
                   '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
 }
 BASE_DB = 'https://db.netkeiba.com'
+# db.netkeiba に断られた時の HTTP 番号(0 なら断られていない)。2026-12-08 ごろから GitHub のサーバーの一部が 403 になる。
+# 断られたら呼び出し側はすぐやめる(同じ所へ何十回も頼まない)。サーバーを替えて通るまで試すことはしない
+REFUSED = {'status': 0}
 BASE_RACE = 'https://race.netkeiba.com'
 
 
@@ -134,6 +137,12 @@ def scrape_race_result(race_id, delay=1.5):
     except Exception as e:
         print(f'  Error {race_id}: {e}')
         return []
+    if res.status_code in (403, 429):
+        REFUSED['status'] = res.status_code
+        print(f'  ！{race_id}: db.netkeiba に断られた(HTTP {res.status_code})')
+        time.sleep(delay)
+        return []
+    REFUSED['status'] = 0
 
     soup = BeautifulSoup(res.text, 'lxml')
     info = _parse_info_db(soup, race_id)

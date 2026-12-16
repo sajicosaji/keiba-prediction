@@ -80,7 +80,7 @@ def write_log(message):
 
 STALE_DAYS = 8  # 最新開催日からこれ以上空いたら「週末分を取り込めていない」とみなす
 
-def warn_if_stale(added):
+def warn_if_stale(added, why=''):
     """races.csv が古いままなら update_log・Actions注釈・Discord に警告を出す。
 
     2026-09〜10月、レース検索の仕様変更で5週連続「0行追加」になっていたのに
@@ -95,7 +95,8 @@ def warn_if_stale(added):
         return False
     msg = (f'【警告】races.csv の最新開催日が {latest[:4]}/{latest[4:6]}/{latest[6:8]} のまま'
            f'{days}日経過（今回 {added}行追加）。週末の結果を取り込めていません。'
-           f'netkeiba側の変更で取得が壊れている可能性があります。')
+           + (f'原因: {why}。読める日に自動で続きから取り込みます。' if why else
+              'netkeiba側の変更で取得が壊れている可能性があります。'))
     print(f'\n{msg}')
     if os.environ.get('GITHUB_ACTIONS'):
         print(f'::warning::{msg}')  # Actionsの実行画面に黄色い注釈を出す
@@ -155,17 +156,18 @@ def main():
     # 最新データの月を渡して不要な再スキャンを省略
     start_month = int(latest[4:6]) if latest else 1
 
-    # collect_data.py を呼び出し
+    # collect_data.py を呼び出し(間を3秒あける)
     cmd = ([sys.executable, str(_SRC / 'collect_data.py'), '--years'] + [str(y) for y in years]
-           + ['--start-month', str(start_month)])
+           + ['--start-month', str(start_month), '--delay', '3'])
     proc = subprocess.run(cmd)
+    why = 'db.netkeiba に断られています(GitHubのサーバーの一部から HTTP 403)' if proc.returncode == 3 else ''
 
     after = get_collected_count()
     added = after - before
 
     print(f'\n収集完了: {added:,}行 追加 → 合計 {after:,}行')
-    write_log(f'更新完了: {added}行追加, 合計{after}行, 対象年={years}')
-    stale = warn_if_stale(added)
+    write_log(f'更新完了: {added}行追加, 合計{after}行, 対象年={years}' + (f'（{why}）' if why else ''))
+    stale = warn_if_stale(added, why)
 
     if added > 0 and not args.skip_stats:
         rebuild_stats()

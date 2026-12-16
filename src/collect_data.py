@@ -8,9 +8,13 @@
 """
 import argparse
 import csv
+import sys
 from pathlib import Path
 from tqdm import tqdm
+import scraper
 from scraper import get_race_ids, scrape_race_result
+
+REFUSED_EXIT = 3  # db.netkeiba に断られてやめた時の終了コード(update_data.py が理由を書くのに使う)
 
 DATA_DIR = Path(__file__).parent.parent / 'data'
 RACES_CSV = DATA_DIR / 'races.csv'
@@ -42,6 +46,7 @@ def main():
     existing = load_existing_race_ids()
     write_header = not RACES_CSV.exists()
 
+    refused = 0
     with open(RACES_CSV, 'a', newline='', encoding='utf-8') as f:
         writer = csv.DictWriter(f, fieldnames=FIELDNAMES, extrasaction='ignore')
         if write_header:
@@ -58,11 +63,20 @@ def main():
 
             for race_id in tqdm(new_ids, desc=str(year)):
                 rows = scrape_race_result(race_id, delay=args.delay)
+                if scraper.REFUSED['status']:
+                    refused = scraper.REFUSED['status']
+                    break
                 if rows:
                     writer.writerows(rows)
                     f.flush()
                 existing.add(race_id)
+            if refused:
+                break
 
+    if refused:
+        print(f'\ndb.netkeiba に断られた(HTTP {refused})ので、今回の取り込みはここでやめます。'
+              f'取り込めなかったレースは次に読めた時に続きから入ります。')
+        sys.exit(REFUSED_EXIT)
     print(f'\n完了: {RACES_CSV}')
 
 

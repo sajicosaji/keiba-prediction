@@ -129,6 +129,7 @@ def ledger_page():
     # 11/15・16 の結果が文字化けした行で入って2週間止まった)。決まったレースの1着を帳簿と同じ値で確かめる
     import scraper
     rows = scraper.scrape_race_result(PAST_RACE, delay=0)
+    assert not scraper.REFUSED['status'], f"db.netkeibaに断られた(HTTP {scraper.REFUSED['status']})"
     w = [r for r in rows if r['finishing_pos'] == '1']
     assert len(rows) == 18 and w, f'{len(rows)}行しか読めない'
     got = (w[0]['race_date'], w[0]['horse_name'], w[0]['horse_num'], w[0]['odds'], w[0]['jockey'])
