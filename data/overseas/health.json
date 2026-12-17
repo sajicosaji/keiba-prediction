@@ -1,7 +1,7 @@
 {
- "checked_at": "2026-12-18 01:42",
+ "checked_at": "2026-12-18 07:54",
  "jra": "HTTP 403",
- "netkeiba_list": "db.netkeibaの一覧の形が違う(HTTP 503・1857バイト・題名「netkeiba - �����若�吾��茵�腓冴�с����障�����」)",
+ "netkeiba_list": "OK",
  "probe": {
   "on": "2026-12-18",
   "tried": [
