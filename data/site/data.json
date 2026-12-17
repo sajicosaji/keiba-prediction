@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17 04:50",
+ "generated_at": "2026-12-18 01:21",
  "bot": {
   "monitor_days": 56,
   "last_heartbeat": "2026-12-14 09:05",
@@ -13,10 +13,7 @@
    "夜に答え合わせ・毎月再学習"
   ]
  },
- "next_meeting": {
-  "date": "2026-12-19",
-  "label": "12/19(土) 中山・中京・阪神"
- },
+ "next_meeting": null,
  "win5_carry": null,
  "totals": {
   "bets": 185,
