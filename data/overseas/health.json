@@ -1,9 +1,9 @@
 {
- "checked_at": "2026-12-17 20:06",
+ "checked_at": "2026-12-18 01:42",
  "jra": "HTTP 403",
- "netkeiba_list": "db.netkeibaの一覧の形が違う(HTTP 403・919バイト・題名「」)",
+ "netkeiba_list": "db.netkeibaの一覧の形が違う(HTTP 503・1857バイト・題名「netkeiba - �����若�吾��茵�腓冴�с����障�����」)",
  "probe": {
-  "on": "2026-12-17",
+  "on": "2026-12-18",
   "tried": [
    "2026H1"
   ],
