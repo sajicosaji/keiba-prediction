@@ -73,6 +73,8 @@ def stake_yen(kind, ev):
 # 2026-10 停止: 根拠が2日分の検証だけの試験運用で、実運用48点の回収率も72%だったため。
 # 再開する時は True に戻すだけ（下の設定値・関数はそのまま残してある）。
 UMAREN_ENABLED    = False
+# 各レースの記録用の通知(印5頭の数字・記録用の買い目)を Discord に送るか。2026-12-20 から送らない(記録は続ける)
+RECORD_TO_DISCORD = False
 UMAREN_ODDS_CAP   = 60.0
 UMAREN_RACE_TH    = 3.0   # レース選定: 軸の最良相手EV>=これで「勝負レース」と判定（1日約6R相当）
 UMAREN_PT_TH      = 0.5   # 点数選定: このEV以上の相手を候補にする
@@ -1277,8 +1279,12 @@ def main():
         print(f'検証結果: 1着的中={win}  3着以内的中={hit}/3頭')
 
     # ---- Discord 送信 ----
+    # 2026-12-20 ユーザー「人気順とかの情報はいらない」: 各レースの記録用の通知(数字の一覧)は送らない。
+    # 記録(pred_log・bet_log)は上で続けている。買う時の通知は domestic_picks.py が短く出す
+    if args.discord and not RECORD_TO_DISCORD:
+        print('\n各レースの通知は送らない設定(RECORD_TO_DISCORD=False)。記録だけ続けます。')
     # 買い目が無いレースは通知しない（見送りの大量通知を避ける方針）
-    if args.discord and not (ev_recs or umaren_recs):
+    elif args.discord and not (ev_recs or umaren_recs):
         print('\n買い推奨なし → Discord送信はスキップします。')
     elif args.discord:
         # 環境変数優先（GitHub Actions用）、なければローカルのファイルから

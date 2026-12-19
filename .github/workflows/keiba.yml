@@ -103,14 +103,18 @@ jobs:
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           PYTHONIOENCODING: "utf-8"
-        run: python src/daily_settlement.py --discord
+        # 2026-12-20 から記録用の買い目の精算は Discord に送らない(記録だけ)。国内の「これを買う」の答え合わせは
+        # day_runner の最後に送る。当番が途中で止まった日の分は、ここで拾って送る
+        run: |
+          python src/daily_settlement.py
+          python src/domestic_settle.py --summary || true
 
       - name: Commit settle log
         env:
           PYTHONIOENCODING: "utf-8"
         run: |
           python src/site_data.py || true   # 答え合わせの結果をサイトにも
-          bash tools/push_logs.sh "log: daily settlement" data/settle_log.csv data/jra_info data/site
+          bash tools/push_logs.sh "log: daily settlement" data/settle_log.csv data/jra_info data/domestic data/site
 
   weekly:
     if: >-
@@ -138,11 +142,10 @@ jobs:
           PYTHONIOENCODING: "utf-8"
         run: python src/update_data.py
 
-      - name: Send results summary to Discord
+      - name: Results summary (record only)
         env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           PYTHONIOENCODING: "utf-8"
-        run: python src/check_results.py --discord
+        run: python src/check_results.py   # 2026-12-20 から記録用の買い目の週の成績は Discord に送らない
 
       - name: Commit updated data
         run: |

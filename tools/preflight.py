@@ -4,7 +4,8 @@
 過去の事故(10/25 pandas 3.1 で予想が全停止 / 10/25 三連複の書き間違い / 11/1 BCの出走馬0頭)を、本番の前に見つけるためのもの。
   - 全ファイルの文法(py_compile)
   - predict.py: 過去の決まったレース(血統なし)で ◎ が出るか
-  - domestic_picks.py: 過去の決まったレースで「これを買う」か「買わない」が出るか
+  - domestic_picks.py: 過去の決まったレースで買い目が出るか・文面に人気などの情報が混ざっていないか(重賞と平場)
+  - domestic_settle.py: 結果ページから着順と払戻が読めるか(国内の答え合わせ)
   - g1_research / sanrenpuku: 決まった入力で計算が通るか(ネット不要)
   - overseas.py: 海外発売の一覧・日程が読めるか(daily --dry。通知はしない)
 問題がなければ何も送らない。使い方: python tools/preflight.py [--no-discord]
@@ -23,6 +24,9 @@ results = []
 
 
 def check(name, fn):
+    only = __import__('os').environ.get('PREFLIGHT_ONLY', '')  # 手元で一部だけ試す時: PREFLIGHT_ONLY=国内,文法
+    if only and not any(k in name for k in only.split(',')):
+        return
     try:
         msg = fn()
         results.append((name, True, msg or ''))
@@ -80,7 +84,43 @@ def calc():
 check('文法', syntax)
 check('計算(三連複・G1の印・海外の発走時刻)', calc)
 check('予想(predict.py)', lambda: run(['src/predict.py', PAST_RACE, '--no-pedigree'], ['◎']))
-check('国内の言い切り配信', lambda: run(['src/domestic_picks.py', '--race-id', PAST_RACE, '--dry'], ['これを買う', '今回は買わない']))
+# 2026-12-20 ユーザー「人気順とかの情報はいらない」: 文面に人気・見込み・理由が混ざったら NG
+NO_INFO = ('人気', '見込み', '理由', '勝率', 'EV', 'オッズは')
+check('国内の言い切り配信(重賞)', lambda: run(['src/domestic_picks.py', '--race-id', PAST_RACE, '--dry'], ['👉'], bad=NO_INFO))
+
+
+def flat():
+    import domestic_picks as dp
+    cfg = dict(dp.CONFIG)
+    rows = [{'horse_num': str(n), 'horse_name': f'馬{n}', 'live_odds': str(o)} for n, o in ((3, 1.8), (5, 4.0), (1, 9.9), (7, 20), (2, 50))]
+    p = dp.flat_pick(rows, cfg)
+    assert p and p['num'] == 3 and p['kind'] == '複勝', p
+    msg = dp.flat_message('202606050511', '15:45', p, cfg)
+    assert msg.startswith('⚠ 基準未満(検証では回収') and '複勝 3番 馬3 500円' in msg and '中山11R 15:45' in msg, msg
+    bad = [w for w in NO_INFO if w in msg]
+    assert not bad, f'文面に {bad}'
+    rows[0]['live_odds'] = '2.1'
+    assert dp.flat_pick(rows, cfg) is None
+    assert dp.flat_pick(rows[:4], cfg) is None  # 4頭以下は出さない
+    return ''
+
+
+check('国内の平場の複勝(判定と文面)', flat)
+
+
+def settle_page():
+    # 答え合わせは race.netkeiba の結果ページ(db.netkeiba が断られても読める所)。形が変わったら NG
+    import domestic_settle as ds
+    ranks, pay = ds.result_page(PAST_RACE)
+    assert len(ranks) >= 10 and list(ranks.values()).count('1') == 1, ranks
+    assert len(pay.get('fukusho', {})) == 3 and pay.get('sanfuku') and pay.get('tansho'), {k: len(v) for k, v in pay.items()}
+    w = next(h for h, r in ranks.items() if r == '1')
+    back, st = ds.settle_one({'combo': str(w), 'yen': '500', 'kind': '複勝'}, ranks, pay)
+    assert st == '的中' and back == pay['fukusho'][w] * 5, (back, st)
+    return f'複勝 {len(pay["fukusho"])}頭分'
+
+
+check('国内の答え合わせ(結果ページ)', settle_page)
 check('海外の見張り', lambda: run(['src/overseas.py', 'daily', '--dry'], [''], bad=('取得失敗', 'PMU失敗', 'JRA公式オッズ失敗', '読めず')))
 
 

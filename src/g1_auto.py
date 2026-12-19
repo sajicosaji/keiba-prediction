@@ -30,6 +30,7 @@ TODAY = OUT / 'today.json'
 JST = ZoneInfo('Asia/Tokyo')
 PAGE = 'https://kamirobo-keiba.keiba-bot-site.workers.dev/g1/'
 START_HOUR = 11
+G1_TEXT_TO_DISCORD = False  # G1の詳しい予想を Discord にも送るか(2026-12-20 からサイトだけ)
 JRA = {'01', '02', '03', '04', '05', '06', '07', '08', '09', '10'}
 
 
@@ -136,7 +137,9 @@ def main():
         site.sort(key=lambda x: x['made_at'], reverse=True)
         OUT.mkdir(parents=True, exist_ok=True)
         SITE.write_text(json.dumps(site[:20], ensure_ascii=False, indent=1), encoding='utf-8')
-        wh = g1_post.get_webhook()
+        # 2026-12-20 ユーザー「情報はいらない」: G1の詳しい予想(印・材料・展開)はサイトにだけ載せ、Discord には送らない。
+        # 買う時の通知は domestic_picks.py が発走前に短く出す
+        wh = g1_post.get_webhook() if G1_TEXT_TO_DISCORD else ''
         if wh and not a.prelim and entry['grade'] == 'G1':
             g1_post.post(wh, msg)
         done.add(rid)
