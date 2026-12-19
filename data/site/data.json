@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19 18:57",
+ "generated_at": "2026-12-20 00:25",
  "bot": {
   "monitor_days": 57,
   "last_heartbeat": "2026-12-19 09:06",
@@ -19,8 +19,8 @@
  },
  "win5_carry": null,
  "totals": {
-  "bets": 185,
-  "stake": 112300,
+  "bets": 191,
+  "stake": 116500,
   "payout": 94770,
   "hits": 7
  },
@@ -402,20 +402,29 @@
    "hits": 0,
    "cum_profit": -17530,
    "cum_roi": 0.844
+  },
+  {
+   "date": "2026-12-19",
+   "stake": 4200,
+   "payout": 0,
+   "bets": 6,
+   "hits": 0,
+   "cum_profit": -21730,
+   "cum_roi": 0.813
   }
  ],
  "kinds": [
   {
    "kind": "穴単勝",
-   "bets": 21,
-   "stake": 5300,
+   "bets": 23,
+   "stake": 5900,
    "payout": 5490,
    "hits": 1
   },
   {
    "kind": "◎単勝",
-   "bets": 112,
-   "stake": 95500,
+   "bets": 116,
+   "stake": 99100,
    "payout": 81840,
    "hits": 5
   },
@@ -428,84 +437,6 @@
   }
  ],
  "recent": [
-  {
-   "date": "2026-11-08",
-   "race_id": "202608050206",
-   "race": "京都6R",
-   "kind": "◎単勝",
-   "num": "2",
-   "name": "タントスペランツァ",
-   "pos": "5",
-   "odds": 46.6,
-   "stake": 800,
-   "payout": 0,
-   "source": "BOT精算"
-  },
-  {
-   "date": "2026-11-14",
-   "race_id": "202603030301",
-   "race": "福島1R",
-   "kind": "◎単勝",
-   "num": "9",
-   "name": "ジョン",
-   "pos": "9",
-   "odds": 21.4,
-   "stake": 800,
-   "payout": 0,
-   "source": "BOT精算"
-  },
-  {
-   "date": "2026-11-14",
-   "race_id": "202603030305",
-   "race": "福島5R",
-   "kind": "◎単勝",
-   "num": "6",
-   "name": "フレンドリーキング",
-   "pos": "15",
-   "odds": 54.8,
-   "stake": 800,
-   "payout": 0,
-   "source": "BOT精算"
-  },
-  {
-   "date": "2026-11-15",
-   "race_id": "202603030405",
-   "race": "福島5R",
-   "kind": "◎単勝",
-   "num": "5",
-   "name": "ヘルメスギャング",
-   "pos": "8",
-   "odds": 27.1,
-   "stake": 800,
-   "payout": 0,
-   "source": "BOT精算"
-  },
-  {
-   "date": "2026-11-21",
-   "race_id": "202603030506",
-   "race": "福島6R",
-   "kind": "◎単勝",
-   "num": "10",
-   "name": "バケラッタ",
-   "pos": "5",
-   "odds": 20.1,
-   "stake": 800,
-   "payout": 0,
-   "source": "BOT精算"
-  },
-  {
-   "date": "2026-11-21",
-   "race_id": "202608050506",
-   "race": "京都6R",
-   "kind": "穴単勝",
-   "num": "3",
-   "name": "コパノハーバード",
-   "pos": "7",
-   "odds": 46.7,
-   "stake": 300,
-   "payout": 0,
-   "source": "BOT精算"
-  },
   {
    "date": "2026-11-21",
    "race_id": "202608050511",
@@ -814,6 +745,84 @@
    "name": "サンダージョー",
    "pos": "9",
    "odds": 11.2,
+   "stake": 800,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-19",
+   "race_id": "202606050510",
+   "race": "中山10R",
+   "kind": "穴単勝",
+   "num": "2",
+   "name": "エンマ",
+   "pos": "4",
+   "odds": 49.5,
+   "stake": 300,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-19",
+   "race_id": "202606050512",
+   "race": "中山12R",
+   "kind": "◎単勝",
+   "num": "15",
+   "name": "フィールマイプラン",
+   "pos": "10",
+   "odds": 34.4,
+   "stake": 1000,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-19",
+   "race_id": "202607040501",
+   "race": "中京1R",
+   "kind": "◎単勝",
+   "num": "11",
+   "name": "ダノンアズール",
+   "pos": "8",
+   "odds": 38.3,
+   "stake": 1000,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-19",
+   "race_id": "202607040505",
+   "race": "中京5R",
+   "kind": "◎単勝",
+   "num": "1",
+   "name": "シビックミニスター",
+   "pos": "3",
+   "odds": 33.5,
+   "stake": 800,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-19",
+   "race_id": "202607040510",
+   "race": "中京10R",
+   "kind": "穴単勝",
+   "num": "1",
+   "name": "サンコンクエスト",
+   "pos": "3",
+   "odds": 36.1,
+   "stake": 300,
+   "payout": 0,
+   "source": "BOT精算"
+  },
+  {
+   "date": "2026-12-19",
+   "race_id": "202609050505",
+   "race": "阪神5R",
+   "kind": "◎単勝",
+   "num": "1",
+   "name": "ラグーナロサ",
+   "pos": "10",
+   "odds": 18.3,
    "stake": 800,
    "payout": 0,
    "source": "BOT精算"
@@ -2547,276 +2556,6 @@
  ],
  "odds_moves": [
   {
-   "race_id": "202605050603",
-   "race": "東京3R",
-   "num": "5",
-   "name": "ルフトシュピール",
-   "date": "2026-11-23",
-   "pos": "6",
-   "points": [
-    {
-     "m": 111,
-     "odds": 11.3,
-     "phase": "pre"
-    },
-    {
-     "m": 82,
-     "odds": 11.6,
-     "phase": "pre"
-    },
-    {
-     "m": 55,
-     "odds": 12.4,
-     "phase": "pre"
-    },
-    {
-     "m": 28,
-     "odds": 17.4,
-     "phase": "pre"
-    },
-    {
-     "m": -12,
-     "odds": 7.3,
-     "phase": "final"
-    },
-    {
-     "m": -188,
-     "odds": 7.3,
-     "phase": "final"
-    }
-   ]
-  },
-  {
-   "race_id": "202603030602",
-   "race": "福島2R",
-   "num": "7",
-   "name": "ジョアン",
-   "date": "2026-11-23",
-   "pos": "4",
-   "points": [
-    {
-     "m": 66,
-     "odds": 22.3,
-     "phase": "pre"
-    },
-    {
-     "m": 37,
-     "odds": 19.3,
-     "phase": "pre"
-    },
-    {
-     "m": 10,
-     "odds": 22.5,
-     "phase": "pre"
-    },
-    {
-     "m": -17,
-     "odds": 15.2,
-     "phase": "final"
-    },
-    {
-     "m": -233,
-     "odds": 15.2,
-     "phase": "final"
-    }
-   ]
-  },
-  {
-   "race_id": "202605050704",
-   "race": "東京4R",
-   "num": "4",
-   "name": "メイクユーハッピー",
-   "date": "2026-11-28",
-   "pos": "8",
-   "points": [
-    {
-     "m": 130,
-     "odds": 12.4,
-     "phase": "pre"
-    },
-    {
-     "m": 101,
-     "odds": 12.9,
-     "phase": "pre"
-    },
-    {
-     "m": 74,
-     "odds": 13.5,
-     "phase": "pre"
-    },
-    {
-     "m": 48,
-     "odds": 13.0,
-     "phase": "pre"
-    },
-    {
-     "m": 21,
-     "odds": 14.1,
-     "phase": "pre"
-    },
-    {
-     "m": -20,
-     "odds": 26.3,
-     "phase": "final"
-    },
-    {
-     "m": -168,
-     "odds": 26.3,
-     "phase": "final"
-    }
-   ]
-  },
-  {
-   "race_id": "202608050704",
-   "race": "京都4R",
-   "num": "2",
-   "name": "ニヴルヘイム",
-   "date": "2026-11-28",
-   "pos": "5",
-   "points": [
-    {
-     "m": 145,
-     "odds": 9.4,
-     "phase": "pre"
-    },
-    {
-     "m": 116,
-     "odds": 9.7,
-     "phase": "pre"
-    },
-    {
-     "m": 89,
-     "odds": 10.2,
-     "phase": "pre"
-    },
-    {
-     "m": 63,
-     "odds": 13.2,
-     "phase": "pre"
-    },
-    {
-     "m": 36,
-     "odds": 13.6,
-     "phase": "pre"
-    },
-    {
-     "m": 8,
-     "odds": 16.3,
-     "phase": "pre"
-    },
-    {
-     "m": -18,
-     "odds": 15.2,
-     "phase": "final"
-    },
-    {
-     "m": -153,
-     "odds": 15.2,
-     "phase": "final"
-    }
-   ]
-  },
-  {
-   "race_id": "202605050707",
-   "race": "東京7R",
-   "num": "6",
-   "name": "ジェネラスキング",
-   "date": "2026-11-28",
-   "pos": "6",
-   "points": [
-    {
-     "m": 144,
-     "odds": 15.1,
-     "phase": "pre"
-    },
-    {
-     "m": 117,
-     "odds": 15.4,
-     "phase": "pre"
-    },
-    {
-     "m": 90,
-     "odds": 21.8,
-     "phase": "pre"
-    },
-    {
-     "m": 63,
-     "odds": 24.4,
-     "phase": "pre"
-    },
-    {
-     "m": 37,
-     "odds": 24.1,
-     "phase": "pre"
-    },
-    {
-     "m": 10,
-     "odds": 23.0,
-     "phase": "pre"
-    },
-    {
-     "m": -17,
-     "odds": 22.7,
-     "phase": "final"
-    },
-    {
-     "m": -58,
-     "odds": 22.7,
-     "phase": "final"
-    }
-   ]
-  },
-  {
-   "race_id": "202605050906",
-   "race": "東京6R",
-   "num": "8",
-   "name": "ミツカネブレイブ",
-   "date": "2026-11-30",
-   "pos": "4",
-   "points": [
-    {
-     "m": 148,
-     "odds": 27.6,
-     "phase": "pre"
-    },
-    {
-     "m": 122,
-     "odds": 27.9,
-     "phase": "pre"
-    },
-    {
-     "m": 95,
-     "odds": 29.1,
-     "phase": "pre"
-    },
-    {
-     "m": 69,
-     "odds": 27.5,
-     "phase": "pre"
-    },
-    {
-     "m": 42,
-     "odds": 28.1,
-     "phase": "pre"
-    },
-    {
-     "m": 16,
-     "odds": 43.2,
-     "phase": "pre"
-    },
-    {
-     "m": -10,
-     "odds": 50.8,
-     "phase": "final"
-    },
-    {
-     "m": -78,
-     "odds": 50.8,
-     "phase": "final"
-    }
-   ]
-  },
-  {
    "race_id": "202606050103",
    "race": "中山3R",
    "num": "14",
@@ -3397,6 +3136,266 @@
     {
      "m": -15,
      "odds": 35.5,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202607040501",
+   "race": "中京1R",
+   "num": "11",
+   "name": "ダノンアズール",
+   "date": "2026-12-19",
+   "pos": "8",
+   "points": [
+    {
+     "m": 38,
+     "odds": 38.4,
+     "phase": "pre"
+    },
+    {
+     "m": 9,
+     "odds": 48.8,
+     "phase": "pre"
+    },
+    {
+     "m": -21,
+     "odds": 38.3,
+     "phase": "final"
+    },
+    {
+     "m": -267,
+     "odds": 38.3,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202607040505",
+   "race": "中京5R",
+   "num": "1",
+   "name": "シビックミニスター",
+   "date": "2026-12-19",
+   "pos": "3",
+   "points": [
+    {
+     "m": 149,
+     "odds": 31.5,
+     "phase": "pre"
+    },
+    {
+     "m": 119,
+     "odds": 33.7,
+     "phase": "pre"
+    },
+    {
+     "m": 92,
+     "odds": 30.9,
+     "phase": "pre"
+    },
+    {
+     "m": 65,
+     "odds": 27.7,
+     "phase": "pre"
+    },
+    {
+     "m": 36,
+     "odds": 28.2,
+     "phase": "pre"
+    },
+    {
+     "m": 10,
+     "odds": 29.3,
+     "phase": "pre"
+    },
+    {
+     "m": -18,
+     "odds": 33.5,
+     "phase": "final"
+    },
+    {
+     "m": -127,
+     "odds": 33.5,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202609050505",
+   "race": "阪神5R",
+   "num": "1",
+   "name": "ラグーナロサ",
+   "date": "2026-12-19",
+   "pos": "10",
+   "points": [
+    {
+     "m": 144,
+     "odds": 14.3,
+     "phase": "pre"
+    },
+    {
+     "m": 115,
+     "odds": 15.8,
+     "phase": "pre"
+    },
+    {
+     "m": 88,
+     "odds": 16.2,
+     "phase": "pre"
+    },
+    {
+     "m": 60,
+     "odds": 19.9,
+     "phase": "pre"
+    },
+    {
+     "m": 33,
+     "odds": 19.3,
+     "phase": "pre"
+    },
+    {
+     "m": 6,
+     "odds": 17.2,
+     "phase": "pre"
+    },
+    {
+     "m": -21,
+     "odds": 18.3,
+     "phase": "final"
+    },
+    {
+     "m": -117,
+     "odds": 18.3,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202607040510",
+   "race": "中京10R",
+   "num": "1",
+   "name": "サンコンクエスト",
+   "date": "2026-12-19",
+   "pos": "3",
+   "points": [
+    {
+     "m": 142,
+     "odds": 25.2,
+     "phase": "pre"
+    },
+    {
+     "m": 115,
+     "odds": 24.0,
+     "phase": "pre"
+    },
+    {
+     "m": 88,
+     "odds": 24.9,
+     "phase": "pre"
+    },
+    {
+     "m": 61,
+     "odds": 27.0,
+     "phase": "pre"
+    },
+    {
+     "m": 33,
+     "odds": 28.1,
+     "phase": "pre"
+    },
+    {
+     "m": -23,
+     "odds": 36.1,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202606050510",
+   "race": "中山10R",
+   "num": "2",
+   "name": "エンマ",
+   "date": "2026-12-19",
+   "pos": "4",
+   "points": [
+    {
+     "m": 149,
+     "odds": 20.0,
+     "phase": "pre"
+    },
+    {
+     "m": 122,
+     "odds": 21.1,
+     "phase": "pre"
+    },
+    {
+     "m": 94,
+     "odds": 22.6,
+     "phase": "pre"
+    },
+    {
+     "m": 67,
+     "odds": 23.8,
+     "phase": "pre"
+    },
+    {
+     "m": 53,
+     "odds": 24.4,
+     "phase": "pre"
+    },
+    {
+     "m": 24,
+     "odds": 28.1,
+     "phase": "pre"
+    },
+    {
+     "m": -17,
+     "odds": 49.5,
+     "phase": "final"
+    }
+   ]
+  },
+  {
+   "race_id": "202606050512",
+   "race": "中山12R",
+   "num": "15",
+   "name": "フィールマイプラン",
+   "date": "2026-12-19",
+   "pos": "10",
+   "points": [
+    {
+     "m": 142,
+     "odds": 26.3,
+     "phase": "pre"
+    },
+    {
+     "m": 128,
+     "odds": 26.9,
+     "phase": "pre"
+    },
+    {
+     "m": 99,
+     "odds": 27.0,
+     "phase": "pre"
+    },
+    {
+     "m": 72,
+     "odds": 28.1,
+     "phase": "pre"
+    },
+    {
+     "m": 45,
+     "odds": 30.4,
+     "phase": "pre"
+    },
+    {
+     "m": 18,
+     "odds": 30.3,
+     "phase": "pre"
+    },
+    {
+     "m": -22,
+     "odds": 34.4,
      "phase": "final"
     }
    ]
