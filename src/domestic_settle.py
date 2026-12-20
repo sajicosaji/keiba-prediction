@@ -158,8 +158,9 @@ def summary(now, dry=False):
             continue
         import g1_post
         wh = g1_post.get_webhook()
-        if wh:
-            g1_post.post(wh, msg)
+        if not (wh and g1_post.post(wh, msg)):
+            print(f'{day} の答え合わせは Discord に届かなかった。次の回にもう一度送る')
+            continue
         sent[day] = now.strftime('%Y-%m-%d %H:%M')
         SENT.write_text(json.dumps(sent, ensure_ascii=False, indent=1), encoding='utf-8')
     return msgs

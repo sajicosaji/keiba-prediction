@@ -71,7 +71,23 @@ def build_message(race_id, header, marks, ev, ten):
     L.append('※モデル予想＋市場ブレンド。的中は保証できませんが情報を整理して出しています。')
     return '\n'.join(L)
 
+def _post_once(webhook, payload):
+    """1回送って HTTP の番号を返す(つながらない時は例外)。"""
+    if requests:
+        r = requests.post(webhook, data=payload, headers={'Content-Type':'application/json'}, timeout=20)
+        return r.status_code, r.headers.get('Retry-After', '')
+    import urllib.request, urllib.error
+    req = urllib.request.Request(webhook, data=payload, headers={'Content-Type':'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status, ''
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get('Retry-After', '')
+
 def post(webhook, msg):
+    """Discord に送る。全部届いた(2xx)時だけ True。
+    2026-12-20: 以前は返事を見ずに「送った」と記録していたので、届いたかを返すようにした。
+    混雑(429)は1回だけ待って送り直す。途中で失敗したら残りは送らない(半端な文面を出さない)。"""
     # 2000字制限で分割
     chunks=[]; cur=''
     for line in msg.split('\n'):
@@ -79,14 +95,25 @@ def post(webhook, msg):
             chunks.append(cur); cur=''
         cur += line+'\n'
     if cur.strip(): chunks.append(cur)
+    import time
     for c in chunks:
         payload = json.dumps({'content': c}, ensure_ascii=False).encode('utf-8')
-        if requests:
-            requests.post(webhook, data=payload, headers={'Content-Type':'application/json'}, timeout=20)
-        else:
-            import urllib.request
-            req=urllib.request.Request(webhook, data=payload, headers={'Content-Type':'application/json'})
-            urllib.request.urlopen(req, timeout=20)
+        try:
+            code, wait = _post_once(webhook, payload)
+            if code == 429:
+                try:
+                    sec = min(float(wait or 2), 10)
+                except ValueError:
+                    sec = 2
+                time.sleep(sec)
+                code, wait = _post_once(webhook, payload)
+        except Exception as e:
+            print(f'Discord への送信に失敗: {e}')
+            return False
+        if not 200 <= code < 300:
+            print(f'Discord への送信に失敗: HTTP {code}')
+            return False
+    return True
 
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('--race-id',required=True); ap.add_argument('--dry-run',action='store_true')

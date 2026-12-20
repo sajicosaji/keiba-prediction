@@ -34,6 +34,7 @@ DATA = SRC.parent / 'data'
 OUT = DATA / 'domestic'
 SENT = OUT / 'sent.json'
 BETS = OUT / 'bets.csv'
+FAIL = OUT / 'send_fail.csv'
 CONFIG = {'trio_yen': 1000, 'ana_yen': 500, 'fuku_yen': 500, 'fuku_max': 2.0}
 WINDOW = (9, 30)  # 重賞: 発走の何分前から何分前まで。ループは13〜15分おき(重い日は17分)なので、21分の幅で必ず1回入る
 LATE = 3          # 発走まで3分を切ったら出さない(買う時間がない)
@@ -142,10 +143,21 @@ def flat_message(rid, post_hm, p, cfg):
                       f"👉 **{p['kind']} {p['num']}番 {p['name']} {cfg['fuku_yen']:,}円**"])
 
 
-def send(msg):
+def send(now, rid, msg):
+    """届いた時だけ True。届かなければ記録しない(次の回、締切3分前まではもう一度送る)。
+    届かなかったことは data/domestic/send_fail.csv に残す(GitHub に上がるので後から見られる)。"""
     wh = g1_post.get_webhook()
-    if wh:
-        g1_post.post(wh, msg)
+    ok = bool(wh) and g1_post.post(wh, msg)
+    if not ok:
+        print(f'{rid}: Discord に届かなかった' + ('' if wh else '(送り先がない)') + '。記録せず次の回にもう一度送る')
+        OUT.mkdir(parents=True, exist_ok=True)
+        new = not FAIL.exists()
+        with open(FAIL, 'a', newline='', encoding='utf-8') as f:
+            w = csv.writer(f)
+            if new:
+                w.writerow(['at', 'race_id', 'reason'])
+            w.writerow([now.strftime('%Y-%m-%d %H:%M'), rid, 'send_failed' if wh else 'no_webhook'])
+    return ok
 
 
 def main():
@@ -184,7 +196,8 @@ def main():
         print(msg)
         if a.dry:
             continue
-        send(msg)
+        if not send(now, rid, msg):
+            continue
         record(now, rid, title, bets, sent)
     if a.race_id:
         return
@@ -222,7 +235,8 @@ def main():
         print(msg)
         if a.dry:
             continue
-        send(msg)
+        if not send(now, rid, msg):
+            continue
         record(now, rid, label(rid), [('複勝', str(p['num']), cfg['fuku_yen'], p['odds'])], sent)
 
 
