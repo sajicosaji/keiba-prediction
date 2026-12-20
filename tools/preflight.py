@@ -169,7 +169,12 @@ def ledger_page():
     # 11/15・16 の結果が文字化けした行で入って2週間止まった)。決まったレースの1着を帳簿と同じ値で確かめる
     import scraper
     rows = scraper.scrape_race_result(PAST_RACE, delay=0)
-    assert not scraper.REFUSED['status'], f"db.netkeibaに断られた(HTTP {scraper.REFUSED['status']})"
+    if scraper.REFUSED['status']:
+        # 2026-12-08 ごろから GitHub のサーバーの一部が db.netkeiba で 403 になる(サーバーの当たり外れで通る日もある)。
+        # これはページの形が壊れたのではなく「今日は読ませてもらえない」なので NG にしない(12/12〜12/20 の点検が毎回これで落ちた)。
+        # 断られ続けて帳簿が古くなった時は、本番の update_data が「断られています」と理由つきで警告を出す。
+        # 読めた回(GitHub で通った日・手元の PC)では、下の1着の照合で形の変化を確かめる。断りをすり抜けることはしない
+        return f"db.netkeibaに断られて確かめられない(HTTP {scraper.REFUSED['status']})→ 読める回に確かめる"
     w = [r for r in rows if r['finishing_pos'] == '1']
     assert len(rows) == 18 and w, f'{len(rows)}行しか読めない'
     got = (w[0]['race_date'], w[0]['horse_name'], w[0]['horse_num'], w[0]['odds'], w[0]['jockey'])
