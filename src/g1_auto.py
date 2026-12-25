@@ -132,6 +132,9 @@ def main():
         entry['grade'] = r.get('grade', 'G1')
         if a.prelim:
             entry['prelim'] = True
+        # 前もって載せた事前予想(keep の印つきの見出し)は、自動の予想で差し替えた後も同じページに残す(2026-12-25 有馬記念)
+        old = next((x for x in site if x['race_id'] == rid), {})
+        entry['blocks'] += [b for b in old.get('blocks', []) if b.get('keep')]
         site = [x for x in site if x['race_id'] != rid]
         site.insert(0, entry)
         site.sort(key=lambda x: x['made_at'], reverse=True)
