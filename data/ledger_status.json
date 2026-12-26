@@ -1,7 +1,7 @@
 {
- "checked_at": "2026-12-21 09:06",
+ "checked_at": "2026-12-26 09:06",
  "ledger_latest": "20261206",
- "expected": "20261213",
+ "expected": "20261220",
  "stale": true,
- "alerted_on": "2026-12-21"
+ "alerted_on": "2026-12-26"
 }
