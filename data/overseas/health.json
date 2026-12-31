@@ -1,12 +1,10 @@
 {
- "checked_at": "2026-12-31 20:06",
+ "checked_at": "2027-01-01 02:57",
  "jra": "HTTP 403",
- "netkeiba_list": "OK",
+ "netkeiba_list": "db.netkeibaの一覧の形が違う(HTTP 403・919バイト・題名「」)",
  "probe": {
-  "on": "2026-12-31",
-  "tried": [
-   "2026H1"
-  ],
+  "on": "2027-01-01",
+  "tried": [],
   "found": []
  },
  "decided": 0
